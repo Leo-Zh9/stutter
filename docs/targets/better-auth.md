@@ -15,15 +15,15 @@ stutter found four root causes in `@better-auth/stripe` through [kriasoft/react-
 
 ## The fix for cause 2
 
-- **Branch:** `fix/stripe-deleted-before-created` in a local clone at `~/oss/better-auth`. Commit `3d7593b`, on top of `main` at `8f192d7`.
+- **Branch:** `fix/stripe-deleted-before-created` in a local clone at `~/oss/better-auth`. Commit `d349fb3`, on top of `main` at `8f192d7`.
 - **Change:** `onSubscriptionDeleted`'s "Subscription not found" branch now saves the subscription as canceled, using the same checks `onSubscriptionCreated` uses (the customer maps to a user or organization, an item matches a configured plan, and there is no checkout `subscriptionId` in the metadata). The late `created` then finds the row by `stripeSubscriptionId` and skips it, which it already did. If any check fails, the branch logs and returns as before. No Stripe API call is added.
 - **Tests:** two cases in `packages/stripe/test/webhook.test.ts` with `@see .../issues/12642`. One delivers deleted then created and expects one canceled row. The other expects no row for an unknown customer. The first test fails on `main` and passes on the branch. All 201 stripe tests, `tsc`, biome and cspell pass. A patch changeset is included.
 
 ### Before and after, with the standalone repro
 
-[targets/better-auth-repro](../../targets/better-auth-repro), unchanged. It uses better-auth and `@better-auth/core` 1.7.30 from npm, and `@better-auth/stripe` packed from each commit. Full outputs: [main-8f192d7.txt](../../targets/better-auth-repro/runs/main-8f192d7.txt), [fix-3d7593b.txt](../../targets/better-auth-repro/runs/fix-3d7593b.txt).
+[targets/better-auth-repro](../../targets/better-auth-repro), unchanged. It uses better-auth and `@better-auth/core` 1.7.30 from npm, and `@better-auth/stripe` packed from each commit. Full outputs: [main-8f192d7.txt](../../targets/better-auth-repro/runs/main-8f192d7.txt), [fix-d349fb3.txt](../../targets/better-auth-repro/runs/fix-d349fb3.txt).
 
-| Scenario | `main` 8f192d7, swapped order | Branch 3d7593b, swapped order | Stripe's order (both) |
+| Scenario | `main` 8f192d7, swapped order | Branch d349fb3, swapped order | Stripe's order (both) |
 |---|---|---|---|
 | 1. Pro `updated` before its `created` | `sub_b` only (BUG) | `sub_b` only (BUG, not this fix) | `sub_a` starter, `sub_b` pro |
 | 2. `deleted` before `created` | `sub_a starter active` (BUG) | `sub_a starter canceled` (OK) | `sub_a starter canceled` |

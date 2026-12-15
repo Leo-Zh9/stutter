@@ -1,4 +1,4 @@
-# node repro.mjs, 2026-12-15. better-auth and @better-auth/core 1.7.30 from npm; @better-auth/stripe packed from fix/stripe-deleted-before-created 3d7593b (sha256 35ac72dabeb71e1f). exit 1 (scenario 1 is not part of this fix)
+# node repro.mjs, 2026-12-15. better-auth and @better-auth/core 1.7.30 from npm; @better-auth/stripe packed from fix/stripe-deleted-before-created d349fb3 (sha256 35ac72dabeb71e1f). exit 1 (scenario 1 is not part of this fix)
 
 1. An early updated for a new subscription takes over the customer's other row
 The customer has a Starter subscription and adds a Pro one. The Pro subscription's updated event arrives before its created event.
