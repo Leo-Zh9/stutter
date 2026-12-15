@@ -1,0 +1,30 @@
+# node repro.mjs, 2026-12-15. better-auth and @better-auth/core 1.7.30 from npm; @better-auth/stripe packed from better-auth main 8f192d7 (sha256 a3715fa307bae0a9). exit 1
+
+1. An early updated for a new subscription takes over the customer's other row
+The customer has a Starter subscription and adds a Pro one. The Pro subscription's updated event arrives before its created event.
+
+In order:
+  evt_1 customer.subscription.created sub_a -> HTTP 200
+  evt_2 customer.subscription.created sub_b -> HTTP 200
+  evt_3 customer.subscription.updated sub_b -> HTTP 200
+  row: sub_a plan=starter status=active
+  row: sub_b plan=pro status=active
+Swapped evt_2 and evt_3:
+  evt_1 customer.subscription.created sub_a -> HTTP 200
+  evt_3 customer.subscription.updated sub_b -> HTTP 200
+  evt_2 customer.subscription.created sub_b -> HTTP 200
+  row: sub_b plan=pro status=active
+BUG: delivery order changed the saved rows
+
+2. A deleted that arrives before its created leaves a live subscription
+The subscription is created, then canceled. The deleted event arrives first.
+
+In order:
+  evt_1 customer.subscription.created sub_a -> HTTP 200
+  evt_2 customer.subscription.deleted sub_a -> HTTP 200
+  row: sub_a plan=starter status=canceled
+Swapped evt_1 and evt_2:
+  evt_2 customer.subscription.deleted sub_a -> HTTP 200
+  evt_1 customer.subscription.created sub_a -> HTTP 200
+  row: sub_a plan=starter status=active
+BUG: delivery order changed the saved rows

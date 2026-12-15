@@ -116,3 +116,5 @@ The causes were checked against the running app after reading. Re-running findin
 ## Upstream
 
 Checked 2026-11-15 against better-auth `main` at `8382ce6`. Cause 1 was already reported as better-auth/better-auth#12255 (fix in #12267). Cause 3's `TypeError` was replaced by a logged warning in #12473 (shipped in 1.7.25); the event is still acknowledged and dropped, which #10534 and #11943 cover. Causes 4 and 2 had no report and are filed as [better-auth/better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), with a standalone reproduction on the in-memory adapter in [targets/better-auth-repro](../../targets/better-auth-repro).
+
+Status of all four causes, and a fix for cause 2 on a local branch: [better-auth.md](better-auth.md) (checked 2026-12-15).
