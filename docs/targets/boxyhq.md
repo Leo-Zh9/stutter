@@ -54,14 +54,63 @@ Following Stripe's advice, the fix is to retrieve the subscription from the API 
 
 Also seen while reading the code, and not a stutter finding because it is the same with or without faults: a subscription created in `trialing` status is stored as `active: true`.
 
-## Upstream issue draft (not posted)
+## Upstream status (checked 2026-12-15)
 
-> **Title:** Out-of-order Stripe webhooks can recreate canceled subscriptions as active
+- `main` is still `abc9b68`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. Nothing was re-run.
+- No issue reports this.
+- One open PR by another contributor, [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585), not reviewed. In `handleSubscriptionUpdated`'s missing-row branch it re-reads the subscription from Stripe and returns if it is `canceled` or `incomplete_expired`. What it covers was decided by reading its diff against each finding's minimal pair, not by running it (it calls Stripe's API, which an offline run can't answer):
+  - **Covered:** findings 2, 3, 4, 6, 10 and 11, where a late `updated` follows `deleted`.
+  - **Not covered:** findings 1, 5, 8 and 9, where a late `created` follows `deleted`, because `created` goes straight to `handleSubscriptionCreated`, which #2585 doesn't touch. Finding 7 is not covered either: `updated(unpaid)` before `created(trialing)` still creates the row with `active: true`, since `unpaid` isn't one of the two statuses it skips.
+- The last commit on `main` is from 2026-05-08, all dependency bumps.
+
+**Classification:** fileable. Effect 1 through `created`, effect 2 and effect 3 stay open even if #2585 merges.
+
+## Issue draft (not filed)
+
+There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-starter-kit/blob/main/CONTRIBUTING.md) asks for reproducible, specific, single-bug reports, so this covers one cause: the handler trusts delivery order.
+
+**Title:** Out-of-order Stripe webhooks recreate canceled subscriptions as active
+
+**Body:**
+
+> Stripe doesn't guarantee webhook delivery order, and it retries failed deliveries for up to three days ([Stripe docs](https://docs.stripe.com/webhooks#event-ordering)). In [`pages/api/webhooks/stripe.ts`](https://github.com/boxyhq/saas-starter-kit/blob/abc9b686823cbfb4973c79bc36fea37a3244be6c/pages/api/webhooks/stripe.ts):
 >
-> Stripe doesn't guarantee webhook delivery order, and it retries failed deliveries for up to three days. In `pages/api/webhooks/stripe.ts`, `customer.subscription.deleted` deletes the row (line 61), and `handleSubscriptionUpdated` recreates a missing row through `handleSubscriptionCreated`, which hard-codes `active: true` (lines 91-97, 124). Three effects reproduce on `main` (abc9b68) with signed test events and no other changes:
+> - `customer.subscription.deleted` deletes the row (line 61, `deleteMany` in `models/subscription.ts`), so nothing records that the subscription ended;
+> - a later `created`, or an `updated` that finds no row (lines 91-97), goes through `handleSubscriptionCreated`, which writes `active: true` whatever the event's status (line 124).
 >
-> 1. `deleted` delivered before an earlier `updated` or `created` for the same subscription leaves an active subscription row after the cancel.
-> 2. A team that cancels subscription A and subscribes to B ends with both A and B active if A's events arrive out of order.
-> 3. `updated` with status `unpaid` delivered before `created` (`trialing`) creates the row as active. The late `created` then fails on the primary key on every retry, so it stays active.
+> On `main` (abc9b68), with signed test events:
 >
-> A reproduction script with the event bodies is attached. A possible fix is to retrieve the subscription from Stripe in the handler and upsert `active` from its current `status`, and to mark canceled subscriptions inactive instead of deleting them.
+> 1. `deleted` processed before the same subscription's `created` leaves an active row after the cancel.
+> 2. A team that cancels subscription A and subscribes to B ends with both A and B active if A's `created` arrives after A's `deleted`.
+> 3. `updated` with status `unpaid` processed before `created` (`trialing`) creates the row as active. The late `created` then fails on the primary key and answers 400 on every retry, so the row stays active.
+>
+> **Reproduction of case 1** (two signed events, curl and openssl only):
+>
+> ```bash
+> git clone --depth 1 https://github.com/Leo-Zh9/stutter
+> cd stutter/targets/boxyhq/hunt/finding-1   # repro.sh, 0.json (created, trialing), 4.json (deleted)
+> ```
+>
+> In a kit checkout with `FEATURE_TEAM_PAYMENTS=true` and `STRIPE_WEBHOOK_SECRET=whsec_stutter_local` in `.env` (don't run `stripe listen`, which replaces the secret), run `npx prisma migrate deploy`, add a team that has been through checkout, and start the app with `npm run dev`:
+>
+> ```sql
+> INSERT INTO "Team" (id, name, slug, "billingId", "billingProvider") VALUES ('team_1', 'Team 1', 'team-1', 'cus_team1', 'stripe');
+> ```
+>
+> ```bash
+> BASE_URL=http://localhost:4002 ./repro.sh          # 4.json (deleted), then 0.json (created)
+> psql "$DATABASE_URL" -c 'SELECT id, active FROM "Subscription"'
+> #     id     | active
+> #  sub_one_a | t
+> ```
+>
+> Delete the row and run `./repro.sh clean` (created, then deleted): no row is left. Both deliveries return 200 in both orders. Case 3 is `finding-7` next to it (`updated(unpaid)` then `created(trialing)`), where the `created` answers 400.
+>
+> I found these with [stutter](https://github.com/Leo-Zh9/stutter), which replays recorded webhooks in every order against a fresh database. Each case reproduced 10 times out of 10.
+>
+> **Possible fix.** Stripe's advice is to read the subscription from the API in the handler and save its current status. A smaller fix that needs no API call:
+>
+> - in `deleted`, keep the row and set `active: false` (upserting it if it doesn't exist yet) instead of deleting it;
+> - in `handleSubscriptionCreated`, upsert with an empty `update`, so a late `created` doesn't overwrite a row that already exists, and set `active` from `status` the way `handleSubscriptionUpdated` does.
+>
+> #2585 adds a Stripe re-read to the missing-row branch of `handleSubscriptionUpdated`. That fixes a late `updated` after `deleted`, but not a late `created` (cases 1 and 2), and not case 3, since `unpaid` passes its check and the row is still created with `active: true`.
