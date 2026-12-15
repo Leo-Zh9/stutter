@@ -8,6 +8,21 @@ The rule it checks: **a request that was retried, redelivered or reordered must 
 
 ## What it found in real code
 
+### Found in the wild, and where each defect stands
+
+Status as of 2026-12-15. Details and issue drafts are in each project's write-up; [docs/upstream-status.json](docs/upstream-status.json) has the same data.
+
+| Project | Defect | Upstream | Status |
+|---|---|---|---|
+| [@better-auth/stripe](docs/targets/better-auth.md) | A `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 2 (I filed it) | Open. My fix and test are on a branch; PR not opened yet |
+| [@better-auth/stripe](docs/targets/better-auth.md) | An early `updated` rewrites the customer's other subscription row | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 1 (I filed it) | Open. Fixed in #13317, reverted the same day in #13350; #12695 open |
+| [@better-auth/stripe](docs/targets/better-auth.md) | A late `updated` overwrites newer state | [better-auth#12255](https://github.com/better-auth/better-auth/issues/12255), reported by someone else first | Open |
+| [@better-auth/stripe](docs/targets/better-auth.md) | An `updated` that arrives before `created` is acknowledged and dropped | [better-auth#10534](https://github.com/better-auth/better-auth/issues/10534), reported by someone else first | Open; #11943 open |
+| [nextjs/saas-starter](docs/targets/saas-starter.md) | Out-of-order webhooks reactivate canceled teams or cancel paying ones | Not reported. Another contributor's [#300](https://github.com/nextjs/saas-starter/pull/300) covers it | Open; issue drafted, not filed |
+| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order webhooks recreate canceled subscriptions as active | Not reported. Another contributor's [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585) covers the late `updated` only | Open; issue drafted, not filed |
+| [getpaykit/paykit](docs/targets/paykit.md) | Late events overwrite newer state, and an event about an old subscription ends the new one | Not reported | Open; issue drafted, not filed |
+| [getpaykit/paykit](docs/targets/paykit.md) | A crash between the claim commit and the work commit drops the event, and redeliveries get 200 | Not reported | Open; issue drafted, not filed |
+
 ### Blind hunts
 
 The targets were picked by a fixed GitHub search and pass/fail criteria, both frozen in commit [`c7ee40d`](https://github.com/Leo-Zh9/stutter/blob/c7ee40d/docs/evidence/blind-protocol.md) before any target was chosen. A screener judged the [search results](docs/evidence/blind-screen.md) in star order and published pass or fail only. The hunter got a repository name and a pinned commit, configured it from its docs and schema, ran the frozen Stripe workload, and pushed the results before reading any handler code. 29 repositories were judged and 3 passed. Full results, deviations and the claim: [docs/evidence/blind-results.md](docs/evidence/blind-results.md).
@@ -32,7 +47,7 @@ These were not blind.
 | [Formance Ledger v2.4.18](docs/targets/formance.md), unmodified release binary | Clean: 0 of 129 single faults (lost, concurrent, crash) and 0 of 286 more schedules changed the final state. |
 | Formance with one defence removed (4 builds) | Every removed defence is caught by the fault its design predicts. Dropping only the in-code lookup is masked by the unique index, as designed. |
 
-Both starters' root cause is a webhook handler that applies every subscription event unconditionally, while Stripe documents that delivery order is not guaranteed. stutter confirmed the hypotheses, enumerated every pair, minimized them and produced the reproductions. Issue drafts for the two starters are in their docs and have not been filed. Two of the better-auth causes, which no one had reported, are filed as [better-auth/better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), with a standalone repro in [targets/better-auth-repro](targets/better-auth-repro); the other two were already reported upstream (#12255, #10534).
+Both starters' root cause is a webhook handler that applies every subscription event unconditionally, while Stripe documents that delivery order is not guaranteed. stutter confirmed the hypotheses, enumerated every pair, minimized them and produced the reproductions. Where each one stands upstream is in the table above.
 
 ```
 $ ./bin/stutter hunt -config targets/saas-starter/stutter.json
@@ -71,7 +86,7 @@ make agent-bench # agent mode: every miniagent variant (about 30 min; needs uv)
 ./scripts/fetch-targets.sh && make hunt   # every real target above (about 70 min; needs node, pnpm)
 ```
 
-To point stutter at your own service, describe it in a `stutter.json` ([docs/usage.md](docs/usage.md)) and run `stutter record`, then `stutter hunt`.
+To point stutter at your own service, describe it in a `stutter.json` ([docs/usage.md](docs/usage.md)) and run `stutter record`, then `stutter hunt`. To run it on every push, there is a GitHub Action: [docs/ci.md](docs/ci.md).
 
 ## How it works
 

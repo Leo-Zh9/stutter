@@ -1,0 +1,73 @@
+{
+  "checked": "2026-12-15",
+  "note": "Hand-maintained. Each target's causes, where they stand upstream, and which single faults belong to which cause. The playground and the README table read from here; outcomes come only from each target's results.json.",
+  "targets": [
+    {
+      "id": "better-auth",
+      "title": "@better-auth/stripe",
+      "via": "kriasoft/react-starter-kit, which uses it for billing",
+      "repo": "https://github.com/better-auth/better-auth",
+      "doc": "docs/targets/better-auth.md",
+      "causes": {
+        "c1": {"text": "A late updated overwrites newer state.", "upstream": "https://github.com/better-auth/better-auth/issues/12255", "status": "open; a fix merged in #13317 was reverted the same day"},
+        "c2": {"text": "A deleted that arrives before created is dropped, so the late created saves the subscription as active.", "upstream": "https://github.com/better-auth/better-auth/issues/12642", "status": "open; fix ready on a branch, PR not opened yet"},
+        "c3": {"text": "An updated that arrives before created is acknowledged and dropped.", "upstream": "https://github.com/better-auth/better-auth/issues/10534", "status": "open; fix PR #11943 open"},
+        "c4": {"text": "An updated for a subscription with no row rewrites the customer's other subscription.", "upstream": "https://github.com/better-auth/better-auth/issues/12642", "status": "open; fix PR #12695 open, #13317 reverted"}
+      },
+      "faults": {
+        "reorder(#1,#4)": "c1", "reorder(#2,#4)": "c1", "reorder(#3,#4)": "c1", "reorder(#6,#7)": "c1",
+        "reorder(#0,#4)": "c2", "reorder(#5,#7)": "c2", "reorder(#5,#8)": "c2",
+        "reorder(#5,#9)": "c3", "reorder(#10,#11)": "c3", "reorder(#12,#13)": "c3", "reorder(#14,#15)": "c3",
+        "reorder(#6,#8)": "c4", "reorder(#6,#9)": "c4", "reorder(#8,#9)": "c4", "reorder(#7,#9)": "c4"
+      }
+    },
+    {
+      "id": "saas-starter",
+      "title": "nextjs/saas-starter",
+      "repo": "https://github.com/nextjs/saas-starter",
+      "doc": "docs/targets/saas-starter.md",
+      "causes": {
+        "c1": {"text": "Every subscription event is written to the team unconditionally: no check of event age or of which subscription the team is on.", "upstream": "https://github.com/nextjs/saas-starter/pull/300", "status": "not reported; open PR #300 by another contributor covers it (by reading), issue draft ready"}
+      },
+      "faults": {
+        "reorder(#0,#4)": "c1", "reorder(#1,#4)": "c1", "reorder(#2,#4)": "c1", "reorder(#3,#4)": "c1",
+        "reorder(#5,#9)": "c1", "reorder(#6,#9)": "c1", "reorder(#7,#9)": "c1"
+      }
+    },
+    {
+      "id": "boxyhq",
+      "title": "boxyhq/saas-starter-kit",
+      "repo": "https://github.com/boxyhq/saas-starter-kit",
+      "doc": "docs/targets/boxyhq.md",
+      "causes": {
+        "c1": {"text": "deleted removes the row, and a late created or updated recreates it with active: true whatever its status.", "upstream": "https://github.com/boxyhq/saas-starter-kit/pull/2585", "status": "not reported; open PR #2585 by another contributor covers the late updated only, issue draft ready"}
+      },
+      "faults": {
+        "reorder(#0,#4)": "c1", "reorder(#1,#4)": "c1", "reorder(#2,#4)": "c1", "reorder(#3,#4)": "c1",
+        "reorder(#5,#7)": "c1", "reorder(#6,#7)": "c1", "reorder(#12,#13)": "c1",
+        "reorder(#5,#8)": "c1", "reorder(#5,#9)": "c1", "reorder(#6,#8)": "c1", "reorder(#6,#9)": "c1"
+      }
+    },
+    {
+      "id": "paykit",
+      "title": "getpaykit/paykit",
+      "repo": "https://github.com/getpaykit/paykit",
+      "doc": "docs/targets/paykit.md",
+      "causes": {
+        "c1": {"text": "Subscription events are applied whatever their age, and a canceled row is not protected.", "upstream": null, "status": "not reported; issue draft ready"},
+        "c2": {"text": "An event about an old subscription ends the customer's current one.", "upstream": null, "status": "not reported; issue draft ready"},
+        "c3": {"text": "The webhook is claimed in one commit and applied in another; after a crash between them, redeliveries are skipped as duplicates and answered 200.", "upstream": null, "status": "not reported; issue draft ready"}
+      },
+      "faults": {
+        "reorder(#0,#4)": "c1", "reorder(#1,#4)": "c1", "reorder(#2,#4)": "c1", "reorder(#3,#4)": "c1",
+        "reorder(#5,#6)": "c1", "reorder(#5,#7)": "c1", "reorder(#6,#7)": "c1",
+        "reorder(#12,#13)": "c1", "reorder(#14,#15)": "c1",
+        "reorder(#5,#8)": "c2", "reorder(#5,#9)": "c2", "reorder(#6,#8)": "c2", "reorder(#6,#9)": "c2",
+        "crash(#0@commit1)": "c3", "crash(#1@commit1)": "c3", "crash(#2@commit1)": "c3", "crash(#3@commit1)": "c3",
+        "crash(#4@commit1)": "c3", "crash(#5@commit1)": "c3", "crash(#6@commit1)": "c3", "crash(#7@commit1)": "c3",
+        "crash(#8@commit1)": "c3", "crash(#9@commit1)": "c3", "crash(#10@commit1)": "c3", "crash(#11@commit1)": "c3",
+        "crash(#12@commit1)": "c3", "crash(#13@commit1)": "c3", "crash(#14@commit1)": "c3", "crash(#15@commit1)": "c3"
+      }
+    }
+  ]
+}
