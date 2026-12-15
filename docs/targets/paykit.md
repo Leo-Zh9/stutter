@@ -112,13 +112,13 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 - `main` is still `c7572ff`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. On 2026-12-15 I re-ran the two `repro.sh` scripts the ordering draft names against a build of that commit, each on a fresh database with [scripts/recheck-repro.py](../../scripts/recheck-repro.py). finding-17: `sub_one_a trialing`, not canceled, against `canceled` in Stripe's order. finding-26: `sub_two_b ended` against `active`. Every delivery got 200.
 - No issue or PR touches webhook ordering, stale events or the claim row. I went through every issue and PR that mentions Stripe, webhooks, subscriptions, idempotency, duplicates, crashes or retries (2026-12-15). Open #221 is about unsigned replay payloads. Open #204 touches `webhook.service.ts` and `subscription.service.ts` for multi-item subscriptions, but changes neither the claim nor the sync.
 - Cause 3 now has a standalone repro, [targets/paykit/repro-claim](../../targets/paykit/repro-claim). It was run once on 2026-12-15 against the same build. A control run without the stuck row applied the event (`sub_one_a` became `active`, event `processed`). The run with the row that a crash between the two commits leaves behind got HTTP 200, and `sub_one_a` stayed `incomplete` with the event still `processing`.
-- The repo has no issue template or CONTRIBUTING. Causes 1 and 2 are both about delivery order and share a fix area, so they go in one issue. Cause 3 has a different trigger, repro and fix, so it gets its own.
+- The repo has no issue template or CONTRIBUTING. Its own issues use Conventional Commit style titles (`fix(web): ...`, `feat(pay): ...`), so the drafts do too. Causes 1 and 2 are both about delivery order and share a fix area, so they go in one issue. Cause 3 has a different trigger, repro and fix, so it gets its own.
 
 **Classification:** fileable, as two issues.
 
 ## Issue draft 1 of 2 (not filed): ordering
 
-**Title:** Out-of-order subscription webhooks can revive a canceled subscription or end the current one
+**Title:** fix(paykit): out-of-order subscription webhooks can revive a canceled subscription or end the current one
 
 **Body:**
 
@@ -148,13 +148,13 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 >
 > Each script takes `clean` to send the same events in Stripe's order on a fresh database. Every delivery returns 200, so Stripe never retries.
 >
-> I found these with [stutter](https://github.com/Leo-Zh9/stutter), which replays recorded webhooks in every order against a fresh database. 13 reorders fail, and each reproduced 10 times out of 10. The full list is in the [write-up](https://github.com/Leo-Zh9/stutter/blob/main/docs/targets/paykit.md).
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. 13 reorders fail, each 10 times out of 10 on fresh databases; the full list is in [this write-up](https://github.com/Leo-Zh9/stutter/blob/main/docs/targets/paykit.md).
 >
 > **Possible fix.** For 1: carry the event's `created` into the sync action and skip events older than the last one applied to the row, and never move a `canceled` row back to a live status. Stripe's alternative is to re-read the subscription from the API before writing. For 2: only end other subscriptions when the event is about the subscription that is newer, for example by comparing the subscriptions' own `created` (start) times rather than the arrival order of events.
 
 ## Issue draft 2 of 2 (not filed): crash between the two commits
 
-**Title:** A webhook claimed before a crash is skipped as a duplicate for 5 minutes and answered 200
+**Title:** fix(paykit): a webhook claimed before a crash is skipped as a duplicate for 5 minutes and answered 200
 
 **Body:**
 
@@ -179,6 +179,6 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 > #  evt_0001 | processing
 > ```
 >
-> stutter found it by killing the app right after the claim's commit and redelivering, for each of the 16 events in its workload. All 16 were dropped, and each reproduced 10 times out of 10.
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. It kills the app right after the claim commits and redelivers. All 16 events in its workload were dropped that way, each 10 times out of 10.
 >
 > **Possible fix.** Insert the claim inside the same transaction that applies the event, so a crash rolls both back and the redelivery starts over. If the claim has to stay visible outside the transaction for failure logging, answer a redelivery that finds a fresh `processing` row with a non-2xx status rather than 200, so Stripe keeps retrying until the 5-minute reclaim applies.

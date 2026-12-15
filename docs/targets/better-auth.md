@@ -30,21 +30,32 @@ stutter found four root causes in `@better-auth/stripe` through [kriasoft/react-
 
 ## PR to open (not opened)
 
+Written to match recently merged fix PRs from outside contributors, such as #11469, #12866, #11347 and #10605: from a fork, a Conventional Commit title with the package as scope, one patch changeset, the test in the package's `test/` folder, `## Summary` then the issue link then `## Validation`, and a few hundred lines at most. This one is +238/-2 across 3 files. None of those PRs was opened as a draft; this one starts as a draft until Leo marks it ready.
+
 Base: `better-auth/better-auth` `main`. Head: `Leo-Zh9/better-auth` `fix/stripe-deleted-before-created`.
 
 **Title:** `fix(stripe): keep a subscription canceled when deleted arrives before created`
 
 **Body:**
 
-> Fixes scenario 2 of #12642. Scenario 1 is a separate cause, which #12695 covers.
+> ## Summary
 >
-> Stripe doesn't guarantee webhook order. For a subscription created outside checkout (Dashboard or API), `customer.subscription.deleted` can be processed before `customer.subscription.created`. Today `onSubscriptionDeleted` finds no row, logs "Subscription not found" and returns 200. The late `created` then inserts the subscription with the status from its payload, `active`, so a canceled subscription stays active and Stripe never retries anything.
+> - Stripe doesn't guarantee webhook order. For a subscription created outside checkout (Dashboard or API), `customer.subscription.deleted` can be processed before `customer.subscription.created`. Today `onSubscriptionDeleted` finds no row, logs "Subscription not found" and returns 200, then the late `created` inserts the subscription as `active`. The canceled subscription stays active, and Stripe has nothing to retry.
+> - In that not-found branch, `onSubscriptionDeleted` now saves the row `created` would have saved, already `canceled`, with the cancel and end dates from the event. It uses the same checks as `onSubscriptionCreated`: the customer belongs to a user or organization, an item matches a configured plan, and there is no checkout `subscriptionId` in the metadata. If any check fails, it logs and returns as before. The late `created` then finds the row by `stripeSubscriptionId` and skips it, as it already does. No Stripe API call is added and no other path changes.
+> - Two tests and a patch changeset for `@better-auth/stripe`.
 >
-> **Change.** In that not-found branch, `onSubscriptionDeleted` now saves the row `created` would have saved, already canceled, with the cancel and end dates from the `deleted` event. It uses the same checks `onSubscriptionCreated` does: the customer belongs to a user or organization, an item matches a configured plan, and the subscription has no checkout `subscriptionId` in its metadata. When any check fails it logs and returns as before. The late `created` then finds the row by `stripeSubscriptionId` and skips it, as it already does for existing rows. No Stripe API call is added and no other path changes.
+> Fixes scenario 2 of #12642. Scenario 1 is a different cause, which #12695 covers.
 >
-> Two behaviour changes worth knowing:
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built.
+>
+> ## Validation
+>
+> - The new deleted-then-created test fails on `main` (the row ends `active`) and passes with the fix.
+> - `pnpm vitest packages/stripe --run`: 201 passed across 11 files.
+> - `tsc --build packages/stripe`, `biome ci --error-on-warnings packages/stripe` and cspell pass.
+> - The standalone repro from #12642, run against the packed package: on `main` the swapped order ends `sub_a starter active`; with this change it ends `sub_a starter canceled`, the same as Stripe's order.
+>
+> ## Behaviour changes
 >
 > - A `deleted` event for a dashboard subscription the app has no row for, including one from before the plugin was set up, now saves a canceled row if its customer and plan resolve. Before, nothing was saved.
-> - `onSubscriptionDeleted` fires for that row, and `onSubscriptionCreated` doesn't fire for it, because the late `created` skips.
->
-> **Tests.** Two cases in `webhook.test.ts`: deleted then created leaves one canceled row and calls only `onSubscriptionDeleted`; a deleted event for an unknown customer saves nothing. The first fails on `main`. I also ran the standalone repro from #12642 against the packed package: on `main` the swapped order ends `sub_a starter active`, and with this change it ends `sub_a starter canceled`, the same as Stripe's order.
+> - `onSubscriptionDeleted` fires for that row, and `onSubscriptionCreated` doesn't, because the late `created` skips.

@@ -108,6 +108,6 @@ The repo has no issue template or CONTRIBUTING, so this is plain.
 >
 > Reset the row (`UPDATE teams SET stripe_subscription_id = NULL, subscription_status = NULL WHERE stripe_customer_id = 'cus_team2'`) and run `./repro.sh clean`, which sends the same two events in Stripe's order: the team ends `sub_two_b`, `active`. Cases 1 and 3 have the same layout in `finding-1` and `finding-3` next to it.
 >
-> I found these with [stutter](https://github.com/Leo-Zh9/stutter), which replays recorded webhooks in every order against a fresh database. Each case reproduced 10 times out of 10.
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. Each case reproduced 10 times out of 10 on fresh databases.
 >
 > **Possible fix.** Stripe's own advice is to treat the event as a signal and read the subscription from the API before writing. A smaller fix is to store the last applied `event.created` on the team and ignore older events, which is what #300 does and which covers all three cases. #301 re-reads from Stripe, but its check that returns when `team.stripeSubscriptionId` differs from the event's subscription drops B's activation in case 2 if it arrives while the team still points at A, so case 2 still ends `canceled`.

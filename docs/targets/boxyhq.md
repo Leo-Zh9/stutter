@@ -106,7 +106,7 @@ There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-sta
 >
 > Delete the row and run `./repro.sh clean` (created, then deleted): no row is left. Both deliveries return 200 in both orders. Case 3 is `finding-7` next to it (`updated(unpaid)` then `created(trialing)`), where the `created` answers 400.
 >
-> I found these with [stutter](https://github.com/Leo-Zh9/stutter), which replays recorded webhooks in every order against a fresh database. Each case reproduced 10 times out of 10.
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. Each case reproduced 10 times out of 10 on fresh databases.
 >
 > **Possible fix.** Stripe's advice is to read the subscription from the API in the handler and save its current status. A smaller fix that needs no API call:
 >
