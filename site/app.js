@@ -227,7 +227,7 @@ function renderOutcome(t, run) {
   const crash = state.fault.startsWith("crash");
   return h("section", { class: "outcome fail", "aria-live": "polite" }, label,
     h("h3", {}, "The database ended in a different state."),
-    h("p", { class: "small" }, crash ? "The redelivery after the restart got a 2xx, so Stripe would stop retrying." : "Every delivery still got a 2xx, so Stripe would never retry."),
+    h("p", { class: "small" }, crash ? "The app was restarted and the event redelivered, as Stripe would, before the database was compared." : "Any delivery that didn't get a 2xx was retried, as Stripe would, before the database was compared."),
     rowsTable(diff),
     h("details", { open: true }, h("summary", {}, "Smallest version"),
       h("ol", { class: "steps" }, f.delivery_order.map((s) => h("li", {}, s.replace(/#(\d+)/g, (m, n) => `${m} ${eventShort(Number(n))}`)))),
