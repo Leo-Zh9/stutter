@@ -1,0 +1,72 @@
+name: stutter hunt
+description: Replay a recorded trace of your service with retries, redeliveries, reorders and crashes, and fail if any of them changes the final database state.
+inputs:
+  config:
+    description: Path to your stutter.json, relative to working-directory.
+    required: true
+  working-directory:
+    description: Directory stutter runs in. Relative paths in stutter.json are resolved from the config file's own directory.
+    default: .
+  out:
+    description: Where the hunt report, findings and curl repro scripts are written, relative to working-directory.
+    default: stutter-hunt
+  args:
+    description: Extra flags for stutter hunt, e.g. "-no-crash" or "-lanes 4".
+    default: ""
+  upload:
+    description: Upload the hunt directory as a workflow artifact.
+    default: "true"
+  artifact-name:
+    description: Name of that artifact. Give each job its own if several jobs hunt.
+    default: stutter-hunt
+outputs:
+  exit-code:
+    description: 0 when no fault changed the final state, 1 when a finding was shrunk and reported.
+    value: ${{ steps.hunt.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache-dependency-path: ${{ github.action_path }}/go.sum
+    - uses: astral-sh/setup-uv@v6
+    - name: Start PostgreSQL
+      shell: bash
+      run: |
+        # The socket goes in RUNNER_TEMP: the action's own path can exceed the
+        # 103-byte unix socket limit on macOS when it is pinned by commit.
+        echo "STUTTER_PGHOST=$RUNNER_TEMP/stutter-pgsock" >> "$GITHUB_ENV"
+        echo "STUTTER_PGPORT=54329" >> "$GITHUB_ENV"
+        STUTTER_PGHOST="$RUNNER_TEMP/stutter-pgsock" STUTTER_PGPORT=54329 "$GITHUB_ACTION_PATH/scripts/bootstrap.sh"
+    - name: Build stutter
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        go build -o "$RUNNER_TEMP/stutter-bin/stutter" ./cmd/stutter
+        echo "$RUNNER_TEMP/stutter-bin" >> "$GITHUB_PATH"
+    - name: Hunt
+      id: hunt
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        STUTTER_CONFIG: ${{ inputs.config }}
+        STUTTER_OUT: ${{ inputs.out }}
+        STUTTER_ARGS: ${{ inputs.args }}
+      run: |
+        set +e
+        # STUTTER_ARGS is split on spaces on purpose: it holds flags.
+        stutter hunt -config "$STUTTER_CONFIG" -out "$STUTTER_OUT" $STUTTER_ARGS
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$STUTTER_OUT/REPORT.md" ]; then
+          cat "$STUTTER_OUT/REPORT.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit $code
+    - name: Upload the hunt
+      if: always() && inputs.upload == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.working-directory }}/${{ inputs.out }}
+        if-no-files-found: ignore

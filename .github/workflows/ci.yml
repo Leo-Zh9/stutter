@@ -1,0 +1,53 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: astral-sh/setup-uv@v6
+      - run: make test
+
+  # Uses the action the way another repository would: stutter checked out into a
+  # subfolder, run from the workspace root, against minipay as the service.
+  action:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: correct
+            args: ""
+            expect: "0"
+          - variant: webhook-stale-overwrite
+            args: "-env BUG=webhook-stale-overwrite"
+            expect: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: stutter-src
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: stutter-src/go.mod
+      - name: Build the service under test
+        run: cd stutter-src && go build -o bin/minipay ./targets/minipay
+      - id: stutter
+        uses: ./stutter-src
+        continue-on-error: true
+        with:
+          config: stutter-src/targets/minipay/stutter.json
+          out: hunt-${{ matrix.variant }}
+          args: ${{ matrix.args }}
+          artifact-name: stutter-hunt-${{ matrix.variant }}
+      - name: Check the exit code
+        run: |
+          echo "stutter hunt exited ${{ steps.stutter.outputs.exit-code }}, expected ${{ matrix.expect }}"
+          test "${{ steps.stutter.outputs.exit-code }}" = "${{ matrix.expect }}"
