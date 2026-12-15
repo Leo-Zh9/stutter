@@ -8,3 +8,4 @@ bin/
 .targets/
 results/logs/
 targets/*/.venv/
+_site/

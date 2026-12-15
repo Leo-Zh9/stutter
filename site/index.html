@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break the webhook · stutter</title>
+<meta name="description" content="Reorder, redeliver or crash real Stripe webhooks against real open-source apps, and see what their databases end up with. Every outcome is a recorded stutter run.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Break the webhook</h1>
+  <p class="lede">Stripe delivers webhooks at least once and in no guaranteed order, and retries a failed delivery for up to three days. Pick an app below, change how its webhooks arrive, and see what its database ends up with.</p>
+  <p class="small">Nothing here is simulated. Every outcome is a run <a href="https://github.com/Leo-Zh9/stutter">stutter</a> made against the app's own unmodified code on a fresh Postgres database. Faults stutter didn't run are greyed out.</p>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Apps"></nav>
+
+<main id="app">
+  <p class="loading">Loading the recorded runs…</p>
+</main>
+
+<section class="own">
+  <h2>Run this against your own app</h2>
+  <p>stutter records your service's real traffic once, then replays it in CI with every redelivery, reorder and crash point, and fails the job when one of them changes the final database state. Each failure comes with a two- or three-request curl script.</p>
+  <p><a class="button" href="https://github.com/Leo-Zh9/stutter/blob/main/docs/ci.md">Set it up in CI</a> <a class="button ghost" href="https://github.com/Leo-Zh9/stutter">Source</a></p>
+</section>
+
+<footer class="small">
+  <p>“Deliver twice” is a delivery whose 200 never reached Stripe, so Stripe sends it again. A delivery that is lost for good is outside what Stripe documents, so it isn't offered. “Crash after commit” kills the app right after one of its database commits, restarts it, and lets Stripe redeliver.</p>
+  <p>Upstream status as of <span id="checked"></span>. By Leo Zhang.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

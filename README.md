@@ -12,6 +12,8 @@ The rule it checks: **a request that was retried, redelivered or reordered must 
 
 Status as of 2026-12-15. Details and issue drafts are in each project's write-up; [docs/upstream-status.json](docs/upstream-status.json) has the same data.
 
+To try them yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) lets you reorder, redeliver or crash the recorded events and shows the database stutter got back for each one.
+
 | Project | Defect | Upstream | Status |
 |---|---|---|---|
 | [@better-auth/stripe](docs/targets/better-auth.md) | A `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 2 (I filed it) | Open. My fix and test are on a branch; PR not opened yet |
