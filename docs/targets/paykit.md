@@ -109,8 +109,8 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 
 ## Upstream status (checked 2026-12-15)
 
-- `main` is still `c7572ff`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. The reorder findings were not re-run.
-- No issue or PR touches webhook ordering, stale events or the claim row. The only open webhook PR, #221, is about unsigned replay payloads and is unrelated.
+- `main` is still `c7572ff`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. On 2026-12-15 I re-ran the two `repro.sh` scripts the ordering draft names against a build of that commit, each on a fresh database with [scripts/recheck-repro.py](../../scripts/recheck-repro.py). finding-17: `sub_one_a trialing`, not canceled, against `canceled` in Stripe's order. finding-26: `sub_two_b ended` against `active`. Every delivery got 200.
+- No issue or PR touches webhook ordering, stale events or the claim row. I went through every issue and PR that mentions Stripe, webhooks, subscriptions, idempotency, duplicates, crashes or retries (2026-12-15). Open #221 is about unsigned replay payloads. Open #204 touches `webhook.service.ts` and `subscription.service.ts` for multi-item subscriptions, but changes neither the claim nor the sync.
 - Cause 3 now has a standalone repro, [targets/paykit/repro-claim](../../targets/paykit/repro-claim). It was run once on 2026-12-15 against the same build. A control run without the stuck row applied the event (`sub_one_a` became `active`, event `processed`). The run with the row that a crash between the two commits leaves behind got HTTP 200, and `sub_one_a` stayed `incomplete` with the event still `processing`.
 - The repo has no issue template or CONTRIBUTING. Causes 1 and 2 are both about delivery order and share a fix area, so they go in one issue. Cause 3 has a different trigger, repro and fix, so it gets its own.
 

@@ -56,8 +56,8 @@ Also seen while reading the code, and not a stutter finding because it is the sa
 
 ## Upstream status (checked 2026-12-15)
 
-- `main` is still `abc9b68`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. Nothing was re-run.
-- No issue reports this.
+- `main` is still `abc9b68`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. On 2026-12-15 I re-ran the two `repro.sh` scripts the draft names against a build of that commit, each on a fresh database with [scripts/recheck-repro.py](../../scripts/recheck-repro.py). finding-1: `sub_one_a` active against no row in Stripe's order. finding-7: `sub_four_a` active, with the late `created` answered 400, against inactive in Stripe's order.
+- No issue reports this. I went through every issue and PR in the repo that mentions Stripe, webhooks or subscriptions (2026-12-15).
 - One open PR by another contributor, [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585), not reviewed. In `handleSubscriptionUpdated`'s missing-row branch it re-reads the subscription from Stripe and returns if it is `canceled` or `incomplete_expired`. What it covers was decided by reading its diff against each finding's minimal pair, not by running it (it calls Stripe's API, which an offline run can't answer):
   - **Covered:** findings 2, 3, 4, 6, 10 and 11, where a late `updated` follows `deleted`.
   - **Not covered:** findings 1, 5, 8 and 9, where a late `created` follows `deleted`, because `created` goes straight to `handleSubscriptionCreated`, which #2585 doesn't touch. Finding 7 is not covered either: `updated(unpaid)` before `created(trialing)` still creates the row with `active: true`, since `unpaid` isn't one of the two statuses it skips.

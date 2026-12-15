@@ -61,8 +61,8 @@ Unrelated and already reported upstream (#294, #295): `planName` is never set, b
 
 ## Upstream status (checked 2026-12-15)
 
-- `main` is still `6e33e58`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. Nothing was re-run.
-- No issue reports this. #294, #295 and #299 are about `planName`, which is unrelated.
+- `main` is still `6e33e58`, the commit hunted above (`git ls-remote`, 2026-12-15), so the hunt and its 10/10 reproductions are on current `main`. On 2026-12-15 I re-ran the three `repro.sh` scripts the draft names against a build of that commit, each on a fresh database with [scripts/recheck-repro.py](../../scripts/recheck-repro.py). finding-4: `cus_team2 | null | canceled` against `sub_two_b | active` in Stripe's order. finding-1: `sub_one_a | active` against `null | canceled`. finding-3: `sub_two_a | prod_basic | active` against `sub_two_b | prod_plus | active`. Every delivery got 200.
+- No issue reports this. I went through every issue and PR in the repo that mentions Stripe, webhooks or subscriptions (2026-12-15). #294, #295 and #299 are about `planName`, which is unrelated.
 - Two open PRs by another contributor touch it, neither reviewed. What they cover was decided by reading their diffs against each finding's minimal pair, not by running them (both call Stripe's API, which an offline run can't answer):
   - [#300](https://github.com/nextjs/saas-starter/pull/300) stores the last applied `event.created` on the team and skips older events. That covers all three effects, with the one-second resolution of `event.created` as its stated limit.
   - [#301](https://github.com/nextjs/saas-starter/pull/301) re-reads the subscription from Stripe, which covers effects 1 and 3. It also returns early when `team.stripeSubscriptionId` differs from the event's subscription. In effect 2, B's `updated(active)` arrives while the team still points at A, so that check drops it with a 200, A's late `deleted` then cancels the team, and the paying team still ends `canceled`.
