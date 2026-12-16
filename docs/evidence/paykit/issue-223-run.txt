@@ -1,0 +1,2 @@
+paykit repro-claim control: evt_0001 -> HTTP 200 => subscription sub_one_a: active / webhook evt_0001: processed
+paykit repro-claim state: evt_0001 -> HTTP 200 => subscription sub_one_a: incomplete / webhook evt_0001: processing
