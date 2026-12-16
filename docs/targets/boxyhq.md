@@ -65,14 +65,25 @@ Also seen while reading the code, and not a stutter finding because it is the sa
 
 **Classification:** filed on 2026-12-16 as [#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590), from the draft below. Effect 1 through `created`, effect 2 and effect 3 stay open even if #2585 merges.
 
+**Correction (2026-12-16, after a reachability check of the filed issue).**
+
+- **What the user sees:** the kit never reads `active`. The visible harm is the subscription row coming back: the billing page shows the plan as current, and the team can't buy it again.
+- **Team payments:** they turn on whenever the Stripe keys are set, not through `FEATURE_TEAM_PAYMENTS`.
+- **Effect 3** (unpaid trial) is unlikely in practice.
+
+The filed issue below carries these corrections.
+
 ## Issue draft (filed)
 
 There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-starter-kit/blob/main/CONTRIBUTING.md) asks for reproducible, specific, single-bug reports, so this covers one cause: the handler trusts delivery order.
 
-**Title:** Out-of-order Stripe webhooks recreate canceled subscriptions as active
+As filed and later corrected after a reachability check (2026-12-16): [boxyhq/saas-starter-kit#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590).
+
+**Title:** Out-of-order Stripe webhooks bring back deleted subscriptions, and the billing page shows the plan as current
 
 **Body:**
 
+>
 > Stripe doesn't guarantee webhook delivery order, and it retries failed deliveries for up to three days ([Stripe docs](https://docs.stripe.com/webhooks#event-ordering)). In [`pages/api/webhooks/stripe.ts`](https://github.com/boxyhq/saas-starter-kit/blob/abc9b686823cbfb4973c79bc36fea37a3244be6c/pages/api/webhooks/stripe.ts):
 >
 > - `customer.subscription.deleted` deletes the row (line 61, `deleteMany` in `models/subscription.ts`), so nothing records that the subscription ended;
@@ -80,9 +91,11 @@ There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-sta
 >
 > On `main` (abc9b68), with signed test events:
 >
-> 1. `deleted` processed before the same subscription's `created` leaves an active row after the cancel.
-> 2. A team that cancels subscription A and subscribes to B ends with both A and B active if A's `created` arrives after A's `deleted`.
-> 3. `updated` with status `unpaid` processed before `created` (`trialing`) creates the row as active. The late `created` then fails on the primary key and answers 400 on every retry, so the row stays active.
+> The kit doesn't read `active` anywhere, so the visible effect is that a deleted subscription's row reappears: the billing page marks that plan as Current and disables buying it again.
+>
+> 1. `deleted` processed before the same subscription's `created` leaves the row in place after the cancel.
+> 2. A team that cancels subscription A and subscribes to B ends with rows for both A and B if A's `created` arrives after A's `deleted`.
+> 3. `updated` processed before `created` creates the row; the late `created` then fails on the primary key and answers 400 on every retry. (The `unpaid` variant needs a `created` delayed past the trial, so it's unlikely within Stripe's 3-day retry window.)
 >
 > **Reproduction of case 1** (two signed events, curl and openssl only):
 >
@@ -91,7 +104,7 @@ There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-sta
 > cd stutter/targets/boxyhq/hunt/finding-1   # repro.sh, 0.json (created, trialing), 4.json (deleted)
 > ```
 >
-> In a kit checkout with `FEATURE_TEAM_PAYMENTS=true` and `STRIPE_WEBHOOK_SECRET=whsec_stutter_local` in `.env` (don't run `stripe listen`, which replaces the secret), run `npx prisma migrate deploy`, add a team that has been through checkout, and start the app with `npm run dev`:
+> In a kit checkout with the Stripe keys set (team payments turn on whenever they are) and `STRIPE_WEBHOOK_SECRET=whsec_stutter_local` in `.env` (don't run `stripe listen`, which replaces the secret), run `npx prisma migrate deploy`, add a team that has been through checkout, and start the app with `npm run dev`:
 >
 > ```sql
 > INSERT INTO "Team" (id, name, slug, "billingId", "billingProvider") VALUES ('team_1', 'Team 1', 'team-1', 'cus_team1', 'stripe');
@@ -114,3 +127,4 @@ There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-sta
 > - in `handleSubscriptionCreated`, upsert with an empty `update`, so a late `created` doesn't overwrite a row that already exists, and set `active` from `status` the way `handleSubscriptionUpdated` does.
 >
 > #2585 adds a Stripe re-read to the missing-row branch of `handleSubscriptionUpdated`. That fixes a late `updated` after `deleted`, but not a late `created` (cases 1 and 2), and not case 3, since `unpaid` passes its check and the row is still created with `active: true`.
+

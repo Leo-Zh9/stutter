@@ -116,16 +116,27 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 
 **Classification:** filed on 2026-12-16 as [#222](https://github.com/getpaykit/paykit/issues/222) (ordering) and [#223](https://github.com/getpaykit/paykit/issues/223) (crash), both from the drafts below.
 
+**Correction (2026-12-16, after a reachability check of the filed issues).**
+
+- **Ordering, cause 1:** it needs a delayed or retried delivery; in-order traffic doesn't hit it.
+- **Ordering, cause 2:** the trigger is a stale `created` or `updated` for the old subscription. A late `deleted` for it ends only that subscription.
+- **Crash:** a manual Dashboard resend does not stop Stripe's automatic retries. The event is lost only when an automatic retry reaches a live instance within the 5 minutes; stutter's redelivery was inside that window.
+
+The filed issues below carry these corrections.
+
 ## Issue draft 1 of 2 (filed): ordering
+
+As filed and later corrected after a reachability check (2026-12-16): [getpaykit/paykit#222](https://github.com/getpaykit/paykit/issues/222).
 
 **Title:** fix(paykit): out-of-order subscription webhooks can revive a canceled subscription or end the current one
 
 **Body:**
 
+>
 > Stripe doesn't guarantee webhook delivery order, and it retries failed deliveries for up to three days ([Stripe docs](https://docs.stripe.com/webhooks#event-ordering)). Two things in `packages/paykit` depend on order:
 >
-> 1. **Late events overwrite newer state.** For `customer.subscription.created` and `updated`, the handler finds the row by `stripe_subscription_id` and `syncSubscriptionFromProvider` sets `status`, `canceled` and `cancel_at_period_end` from the payload with no condition ([subscription.service.ts#L1593-L1605](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L1593-L1605)). The event's `created` time isn't passed into the action ([stripe-provider.ts#L517-L535](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/stripe/stripe-provider.ts#L517-L535)), and a `canceled` row isn't protected. A `created` delivered after `deleted` brings the subscription back as `trialing` or `active`.
-> 2. **An event about an old subscription ends the current one.** After any non-terminal event, the handler ends every other active subscription of the customer in the same group ([#L642-L646](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L642-L646), [#L688-L703](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L688-L703)), without asking which one is newer. A customer cancels A and subscribes to B. If an event for A arrives after B's, B is set to `ended`. A per-row time check wouldn't stop this, because the late event can be the only event for A.
+> 1. **Late events overwrite newer state.** For `customer.subscription.created` and `updated`, the handler finds the row by `stripe_subscription_id` and `syncSubscriptionFromProvider` sets `status`, `canceled` and `cancel_at_period_end` from the payload with no condition ([subscription.service.ts#L1593-L1605](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L1593-L1605)). The event's `created` time isn't passed into the action ([stripe-provider.ts#L517-L535](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/stripe/stripe-provider.ts#L517-L535)), and a `canceled` row isn't protected. A `created` delivered after `deleted` brings the subscription back as `trialing` or `active`. This needs a delayed or retried delivery (Stripe retries failed deliveries for up to three days), not ordinary in-order traffic.
+> 2. **An event about an old subscription ends the current one.** After any non-terminal event, the handler ends every other active subscription of the customer in the same group ([#L642-L646](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L642-L646), [#L688-L703](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/subscription/subscription.service.ts#L688-L703)), without asking which one is newer. A customer cancels A and subscribes to B. If a stale `created` or `updated` for A arrives after B's events, B is set to `ended`. (A late `deleted` for A goes through the delete path and ends only A.) A per-row time check wouldn't stop this, because the late event can be the only event for A.
 >
 > **Reproduction** (curl and openssl only), on `main` (c7572ff) with the demo app:
 >
@@ -154,13 +165,16 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 
 ## Issue draft 2 of 2 (filed): crash between the two commits
 
+As filed and later corrected after a reachability check (2026-12-16): [getpaykit/paykit#223](https://github.com/getpaykit/paykit/issues/223).
+
 **Title:** fix(paykit): a webhook claimed before a crash is skipped as a duplicate for 5 minutes and answered 200
 
 **Body:**
 
+>
 > `beginWebhookEvent` inserts the event row with status `processing` as its own statement ([webhook.service.ts#L31-L44](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/webhook/webhook.service.ts#L31-L44)), before the transaction that applies the event ([#L163](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/webhook/webhook.service.ts#L163)). If the process dies between the two, which a deploy, an OOM kill or a serverless timeout can do, the row stays `processing`. A redelivery hits the unique index and may reclaim the row only if it is `failed` or has been `processing` for more than 5 minutes ([#L53-L70](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/webhook/webhook.service.ts#L53-L70)). Otherwise it is logged as a duplicate and answered 200 ([#L151-L154](https://github.com/getpaykit/paykit/blob/c7572ff7e0116428a43a2f98ad25dc2c26c8927e/packages/paykit/src/webhook/webhook.service.ts#L151-L154)), so Stripe stops retrying and the event is never applied.
 >
-> How much this matters depends on timing. A redelivery more than 5 minutes after the claim reclaims the row and applies the event. A redelivery inside the 5 minutes, such as a resend from the Stripe Dashboard right after the restart, is answered 200 with nothing done, and Stripe then stops retrying.
+> How much this matters depends on timing. A redelivery more than 5 minutes after the claim reclaims the row and applies the event. An automatic retry that reaches a live instance inside the 5 minutes (likely on multi-instance or serverless hosts) is answered 200 with nothing done, and Stripe then stops retrying. A manual resend from the Dashboard doesn't stop Stripe's automatic retries.
 >
 > **Reproduction** without killing anything: put the row in the state the crash leaves, then deliver the event once.
 >
@@ -179,6 +193,7 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 > #  evt_0001 | processing
 > ```
 >
-> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. It kills the app right after the claim commits and redelivers. All 16 events in its workload were dropped that way, each 10 times out of 10.
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. It kills the app right after the claim commits and redelivers. With the redelivery inside the 5 minutes, all 16 events in its workload were dropped, each 10 times out of 10.
 >
 > **Possible fix.** Insert the claim inside the same transaction that applies the event, so a crash rolls both back and the redelivery starts over. If the claim has to stay visible outside the transaction for failure logging, answer a redelivery that finds a fresh `processing` row with a non-2xx status rather than 200, so Stripe keeps retrying until the 5-minute reclaim applies.
+

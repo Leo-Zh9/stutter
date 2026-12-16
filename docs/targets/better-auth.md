@@ -57,7 +57,7 @@ Base: `better-auth/better-auth` `main`. Head: `Leo-Zh9/better-auth` `fix/stripe-
 ```markdown
 ## Summary
 
-- Stripe doesn't guarantee webhook order. When `customer.subscription.deleted` arrives before `created` for a subscription made outside checkout, `onSubscriptionDeleted` finds no row, and the late `created` saves the subscription as `active`.
+- Stripe doesn't guarantee webhook order. When `customer.subscription.deleted` arrives before `created` for a subscription made outside checkout, `onSubscriptionDeleted` finds no row, and the late `created` saves the subscription as `active`. This needs a create and cancel close together, or a failed `created` delivery retried after the cancel.
 - If `deleted` finds no row, it now runs `onSubscriptionCreated` with its own event (status `canceled`), then the normal delete. The late `created` finds the row and skips.
 - For that subscription, both `onSubscriptionCreated` and `onSubscriptionDeleted` callbacks now fire, as they would in order.
 
