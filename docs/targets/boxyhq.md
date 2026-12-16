@@ -65,6 +65,12 @@ Also seen while reading the code, and not a stutter finding because it is the sa
 
 **Classification:** filed on 2026-12-16 as [#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590), from the draft below. Effect 1 through `created`, effect 2 and effect 3 stay open even if #2585 merges.
 
+**Live repro of #2590 (2026-12-16).** Run against the production build at `abc9b68`, each order on a fresh database, with `scripts/recheck-repro.py boxyhq finding-1`. Raw output: [issue-2590-run.txt](../evidence/boxyhq/issue-2590-run.txt). The page in the screenshot is rendered from that output.
+
+Why the billing page shows it: `getByCustomerId` ([models/subscription.ts#L48-L54](https://github.com/boxyhq/saas-starter-kit/blob/abc9b686823cbfb4973c79bc36fea37a3244be6c/models/subscription.ts#L48-L54)) returns every row for the team, whatever `active` says. `/api/teams/[slug]/payments/products` passes the rows to `ProductPricing`, which shows a disabled "Current" button for any price that has a row ([ProductPricing.tsx#L45](https://github.com/boxyhq/saas-starter-kit/blob/abc9b686823cbfb4973c79bc36fea37a3244be6c/components/billing/ProductPricing.tsx#L45), [#L72-L75](https://github.com/boxyhq/saas-starter-kit/blob/abc9b686823cbfb4973c79bc36fea37a3244be6c/components/billing/ProductPricing.tsx#L72-L75)). A screenshot of the billing page itself needs a signed-in test account, which I haven't created.
+
+![boxyhq #2590 live repro](../evidence/boxyhq/issue-2590.jpg)
+
 **Correction (2026-12-16, after a reachability check of the filed issue).**
 
 - **What the user sees:** the kit never reads `active`. The visible harm is the subscription row coming back: the billing page shows the plan as current, and the team can't buy it again.

@@ -1,0 +1,2 @@
+boxyhq finding-1 faulted: 4.json 200; 0.json 200 => sub_one_a (team cus_team1, price price_prod_basic)
+boxyhq finding-1 clean: 0.json 200; 4.json 200 => no row
