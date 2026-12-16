@@ -1,5 +1,5 @@
 {
-  "checked": "2026-12-15",
+  "checked": "2026-12-16",
   "note": "Hand-maintained. Each target's causes, where they stand upstream, and which single faults belong to which cause. The playground and the README table read from here; outcomes come only from each target's results.json.",
   "targets": [
     {
@@ -86,8 +86,8 @@
       "causes": {
         "c1": {
           "text": "deleted removes the row, and a late created or updated recreates it with active: true whatever its status.",
-          "upstream": "https://github.com/boxyhq/saas-starter-kit/pull/2585",
-          "status": "not reported; open PR #2585 by another contributor covers the late updated only, issue draft ready"
+          "upstream": "https://github.com/boxyhq/saas-starter-kit/issues/2590",
+          "status": "filed as #2590; open PR #2585 by another contributor covers the late updated only"
         }
       },
       "faults": {
@@ -112,18 +112,18 @@
       "causes": {
         "c1": {
           "text": "Subscription events are applied whatever their age, and a canceled row is not protected.",
-          "upstream": null,
-          "status": "not reported; issue draft ready"
+          "upstream": "https://github.com/getpaykit/paykit/issues/222",
+          "status": "filed as #222"
         },
         "c2": {
           "text": "An event about an old subscription ends the customer's current one.",
-          "upstream": null,
-          "status": "not reported; issue draft ready"
+          "upstream": "https://github.com/getpaykit/paykit/issues/222",
+          "status": "filed as #222"
         },
         "c3": {
           "text": "The webhook is claimed in one commit and applied in another; after a crash between them, redeliveries are skipped as duplicates and answered 200.",
-          "upstream": null,
-          "status": "not reported; issue draft ready"
+          "upstream": "https://github.com/getpaykit/paykit/issues/223",
+          "status": "filed as #223"
         }
       },
       "faults": {

@@ -10,7 +10,7 @@ The rule it checks: **a request that was retried, redelivered or reordered must 
 
 ### Found in the wild, and where each defect stands
 
-Status as of 2026-12-15. Details and issue drafts are in each project's write-up; [docs/upstream-status.json](docs/upstream-status.json) has the same data.
+Status as of 2026-12-16. Details and issue drafts are in each project's write-up; [docs/upstream-status.json](docs/upstream-status.json) has the same data.
 
 To try them yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) lets you reorder, redeliver or crash the recorded events and shows the database stutter got back for each one.
 
@@ -21,9 +21,9 @@ To try them yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) le
 | [@better-auth/stripe](docs/targets/better-auth.md) | A late `updated` overwrites newer state | [better-auth#12255](https://github.com/better-auth/better-auth/issues/12255), reported by someone else first | Open |
 | [@better-auth/stripe](docs/targets/better-auth.md) | An `updated` that arrives before `created` is acknowledged and dropped | [better-auth#10534](https://github.com/better-auth/better-auth/issues/10534), reported by someone else first | Open; #11943 open |
 | [nextjs/saas-starter](docs/targets/saas-starter.md) | Out-of-order webhooks reactivate canceled teams or cancel paying ones | Not reported. Another contributor's [#300](https://github.com/nextjs/saas-starter/pull/300) covers it | Open; issue drafted, not filed |
-| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order webhooks recreate canceled subscriptions as active | Not reported. Another contributor's [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585) covers the late `updated` only | Open; issue drafted, not filed |
-| [getpaykit/paykit](docs/targets/paykit.md) | Late events overwrite newer state, and an event about an old subscription ends the new one | Not reported | Open; issue drafted, not filed |
-| [getpaykit/paykit](docs/targets/paykit.md) | A crash between the claim commit and the work commit drops the event, and redeliveries get 200 | Not reported | Open; issue drafted, not filed |
+| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order webhooks recreate canceled subscriptions as active | [boxyhq#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590) (I filed it). Another contributor's [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585) covers the late `updated` only | Open |
+| [getpaykit/paykit](docs/targets/paykit.md) | Late events overwrite newer state, and an event about an old subscription ends the new one | [paykit#222](https://github.com/getpaykit/paykit/issues/222) (I filed it) | Open, in the maintainer's tracker |
+| [getpaykit/paykit](docs/targets/paykit.md) | A crash between the claim commit and the work commit drops the event, and redeliveries get 200 | [paykit#223](https://github.com/getpaykit/paykit/issues/223) (I filed it) | Open, in the maintainer's tracker |
 
 ### Blind hunts
 

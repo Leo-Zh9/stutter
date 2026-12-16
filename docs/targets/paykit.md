@@ -114,9 +114,9 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 - Cause 3 now has a standalone repro, [targets/paykit/repro-claim](../../targets/paykit/repro-claim). It was run once on 2026-12-15 against the same build. A control run without the stuck row applied the event (`sub_one_a` became `active`, event `processed`). The run with the row that a crash between the two commits leaves behind got HTTP 200, and `sub_one_a` stayed `incomplete` with the event still `processing`.
 - The repo has no issue template or CONTRIBUTING. Its own issues use Conventional Commit style titles (`fix(web): ...`, `feat(pay): ...`), so the drafts do too. Causes 1 and 2 are both about delivery order and share a fix area, so they go in one issue. Cause 3 has a different trigger, repro and fix, so it gets its own.
 
-**Classification:** fileable, as two issues.
+**Classification:** filed on 2026-12-16 as [#222](https://github.com/getpaykit/paykit/issues/222) (ordering) and [#223](https://github.com/getpaykit/paykit/issues/223) (crash), both from the drafts below.
 
-## Issue draft 1 of 2 (not filed): ordering
+## Issue draft 1 of 2 (filed): ordering
 
 **Title:** fix(paykit): out-of-order subscription webhooks can revive a canceled subscription or end the current one
 
@@ -152,7 +152,7 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 >
 > **Possible fix.** For 1: carry the event's `created` into the sync action and skip events older than the last one applied to the row, and never move a `canceled` row back to a live status. Stripe's alternative is to re-read the subscription from the API before writing. For 2: only end other subscriptions when the event is about the subscription that is newer, for example by comparing the subscriptions' own `created` (start) times rather than the arrival order of events.
 
-## Issue draft 2 of 2 (not filed): crash between the two commits
+## Issue draft 2 of 2 (filed): crash between the two commits
 
 **Title:** fix(paykit): a webhook claimed before a crash is skipped as a duplicate for 5 minutes and answered 200
 

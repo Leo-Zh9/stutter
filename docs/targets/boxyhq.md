@@ -63,9 +63,9 @@ Also seen while reading the code, and not a stutter finding because it is the sa
   - **Not covered:** findings 1, 5, 8 and 9, where a late `created` follows `deleted`, because `created` goes straight to `handleSubscriptionCreated`, which #2585 doesn't touch. Finding 7 is not covered either: `updated(unpaid)` before `created(trialing)` still creates the row with `active: true`, since `unpaid` isn't one of the two statuses it skips.
 - The last commit on `main` is from 2026-05-08, all dependency bumps.
 
-**Classification:** fileable. Effect 1 through `created`, effect 2 and effect 3 stay open even if #2585 merges.
+**Classification:** filed on 2026-12-16 as [#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590), from the draft below. Effect 1 through `created`, effect 2 and effect 3 stay open even if #2585 merges.
 
-## Issue draft (not filed)
+## Issue draft (filed)
 
 There is no issue template. [CONTRIBUTING.md](https://github.com/boxyhq/saas-starter-kit/blob/main/CONTRIBUTING.md) asks for reproducible, specific, single-bug reports, so this covers one cause: the handler trusts delivery order.
 
