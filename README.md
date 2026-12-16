@@ -8,23 +8,24 @@ The rule it checks: **a request that was retried, redelivered or reordered must 
 
 ## What it found in real code
 
-### Found in the wild, and where each defect stands
+### Found in the wild
 
-Status as of 2026-12-16. Details and issue drafts are in each project's write-up; [docs/upstream-status.json](docs/upstream-status.json) has the same data.
+Every defect I've reported upstream from a stutter finding, one row per report. Status as of 2026-12-16. Each project's write-up has the full analysis, and [docs/findings-log.md](docs/findings-log.md) lists every target I've hunted or read, including the ones where nothing turned up.
 
-To try them yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) lets you reorder, redeliver or crash the recorded events and shows the database stutter got back for each one.
+| Project | What breaks | Report | Filed | Status | Found by |
+|---|---|---|---|---|---|
+| [@better-auth/stripe](docs/targets/better-auth.md) | An early subscription event rewrites the customer's other subscription, and a `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642) | 2026-11-15 | Open. A fix for the first scenario was merged and then reverted (#13317, #13350) | reorder |
+| [@better-auth/stripe](docs/targets/better-auth.md) | Fix for the second scenario of #12642: a subscription created outside checkout stays canceled when `deleted` arrives first | [better-auth#13458](https://github.com/better-auth/better-auth/pull/13458) (PR) | 2026-12-16 | Draft PR, CI waiting for maintainer approval | reorder |
+| [getpaykit/paykit](docs/targets/paykit.md) | A delayed or retried subscription event overwrites newer state, and a stale event about an old subscription ends the current one | [paykit#222](https://github.com/getpaykit/paykit/issues/222) | 2026-12-16 | Open, in the maintainer's tracker | reorder |
+| [getpaykit/paykit](docs/targets/paykit.md) | If the app dies after claiming a webhook, an automatic retry within 5 minutes is answered 200 as a duplicate and the event is never applied | [paykit#223](https://github.com/getpaykit/paykit/issues/223) | 2026-12-16 | Open, in the maintainer's tracker | crash after commit |
+| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order Stripe webhooks bring back deleted subscriptions, and the billing page shows the plan as current | [boxyhq#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590) | 2026-12-16 | Open | reorder |
+| [wasp-lang/open-saas](docs/targets/open-saas.md) | Paid credits are never granted if the server dies (a deploy, for example) between recording the webhook event and granting the credits | [open-saas#796](https://github.com/wasp-lang/open-saas/issues/796) | 2026-12-16 | Open | crash after commit |
 
-| Project | Defect | Upstream | Status |
-|---|---|---|---|
-| [@better-auth/stripe](docs/targets/better-auth.md) | A `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 2 (I filed it) | Open. My fix: draft PR [#13458](https://github.com/better-auth/better-auth/pull/13458) |
-| [@better-auth/stripe](docs/targets/better-auth.md) | An early `updated` rewrites the customer's other subscription row | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 1 (I filed it) | Open. Fixed in #13317, reverted the same day in #13350; #12695 open |
-| [@better-auth/stripe](docs/targets/better-auth.md) | A late `updated` overwrites newer state | [better-auth#12255](https://github.com/better-auth/better-auth/issues/12255), reported by someone else first | Open |
-| [@better-auth/stripe](docs/targets/better-auth.md) | An `updated` that arrives before `created` is acknowledged and dropped | [better-auth#10534](https://github.com/better-auth/better-auth/issues/10534), reported by someone else first | Open; #11943 open |
-| [nextjs/saas-starter](docs/targets/saas-starter.md) | Out-of-order webhooks reactivate canceled teams or cancel paying ones | Not reported. Another contributor's open [#300](https://github.com/nextjs/saas-starter/pull/300) fixes it, so I'm not filing a duplicate | Open |
-| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order webhooks bring back deleted subscriptions, and the billing page shows the plan as current | [boxyhq#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590) (I filed it). Another contributor's [#2585](https://github.com/boxyhq/saas-starter-kit/pull/2585) covers the late `updated` only | Open |
-| [wasp-lang/open-saas](docs/targets/open-saas.md) (16k stars) | Paid credits are never granted if the server dies between recording the webhook event and granting the credits | [open-saas#796](https://github.com/wasp-lang/open-saas/issues/796) (I filed it) | Open |
-| [getpaykit/paykit](docs/targets/paykit.md) | Late events overwrite newer state, and an event about an old subscription ends the new one | [paykit#222](https://github.com/getpaykit/paykit/issues/222) (I filed it) | Open, in the maintainer's tracker |
-| [getpaykit/paykit](docs/targets/paykit.md) | A crash between the claim commit and the work commit drops the event, and redeliveries get 200 | [paykit#223](https://github.com/getpaykit/paykit/issues/223) (I filed it) | Open, in the maintainer's tracker |
+Found but not reported by me:
+- **better-auth:** two more of its four causes were already reported by others ([#12255](https://github.com/better-auth/better-auth/issues/12255), [#10534](https://github.com/better-auth/better-auth/issues/10534)).
+- **nextjs/saas-starter:** the ordering bug is already fixed by another contributor's open PR [#300](https://github.com/nextjs/saas-starter/pull/300).
+
+To try the recorded runs yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) lets you reorder, redeliver or crash the events and shows the database stutter got back for each one.
 
 ### Blind hunts
 
