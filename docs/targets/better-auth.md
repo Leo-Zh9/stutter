@@ -70,3 +70,16 @@ Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a we
 - The new test fails on `main` (`expected 'active' to be 'canceled'`) and passes here.
 - `pnpm vitest packages/stripe --run` (200 passed), `pnpm typecheck`, `biome ci --error-on-warnings` and cspell pass.
 ```
+
+## Likely review questions on #13458
+
+AI policy: better-auth allows AI-assisted contributions if the author can discuss them in depth. These are the answers.
+
+- **Why call `onSubscriptionCreated` from the `deleted` handler instead of writing the row there?** It already does every check (subscriptions with checkout metadata, customer to user/org lookup, plan match, seats, trial dates), so reusing it keeps the change to a few lines. It saves the payload's status, which for a `deleted` event is `canceled`. The normal delete path then fills in the cancel and end dates.
+- **Why not re-read the subscription from Stripe, as #13317 did for `updated`?** That adds an API call and a new failure mode to every delete. The `deleted` payload is already terminal, so it's enough to record the end state.
+- **Why not return non-2xx so Stripe retries the `deleted` later, as #11943 does for updates?** The canceled subscription would stay live until the retry, which can be minutes or hours away. Deletes for subscriptions the app never tracked would also retry for three days.
+- **What about checkout-created subscriptions?** If the payload has `metadata.subscriptionId`, `onSubscriptionCreated` finds that checkout row and skips. The second lookup by `stripeSubscriptionId` then misses, and the handler logs "not found" exactly as before. Behaviour is unchanged for that path.
+- **Unknown customer or unconfigured plan?** `onSubscriptionCreated` returns without saving, so it's the same "not found" warning as today.
+- **Callbacks?** For a subscription whose `deleted` arrives first, the app's `onSubscriptionCreated` now fires (with the canceled subscription and the `deleted` event), then `onSubscriptionDeleted`. That's the same pair it would see in order. Before, it saw only an `onSubscriptionCreated` for an `active` subscription.
+- **Concurrent `deleted` and `created`?** Both could find no row and insert. The same race already exists between two concurrent `created` deliveries today; this change doesn't widen it.
+- **Errors inside `onSubscriptionCreated`?** It catches and logs as it does today, and the second lookup returns null, so the delete handler ends as before.
