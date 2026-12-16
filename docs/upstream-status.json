@@ -17,7 +17,7 @@
         "c2": {
           "text": "A deleted that arrives before created is dropped, so the late created saves the subscription as active.",
           "upstream": "https://github.com/better-auth/better-auth/issues/12642",
-          "status": "open; fix ready on a branch, PR not opened yet"
+          "status": "open; my fix is draft PR #13458"
         },
         "c3": {
           "text": "An updated that arrives before created is acknowledged and dropped.",

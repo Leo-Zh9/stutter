@@ -16,7 +16,7 @@ To try them yourself, [Break the webhook](https://leo-zh9.github.io/stutter/) le
 
 | Project | Defect | Upstream | Status |
 |---|---|---|---|
-| [@better-auth/stripe](docs/targets/better-auth.md) | A `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 2 (I filed it) | Open. My fix and test are on a branch; PR not opened yet |
+| [@better-auth/stripe](docs/targets/better-auth.md) | A `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 2 (I filed it) | Open. My fix: draft PR [#13458](https://github.com/better-auth/better-auth/pull/13458) |
 | [@better-auth/stripe](docs/targets/better-auth.md) | An early `updated` rewrites the customer's other subscription row | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642), scenario 1 (I filed it) | Open. Fixed in #13317, reverted the same day in #13350; #12695 open |
 | [@better-auth/stripe](docs/targets/better-auth.md) | A late `updated` overwrites newer state | [better-auth#12255](https://github.com/better-auth/better-auth/issues/12255), reported by someone else first | Open |
 | [@better-auth/stripe](docs/targets/better-auth.md) | An `updated` that arrives before `created` is acknowledged and dropped | [better-auth#10534](https://github.com/better-auth/better-auth/issues/10534), reported by someone else first | Open; #11943 open |
