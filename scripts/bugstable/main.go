@@ -42,11 +42,12 @@ type actor struct {
 }
 
 type item struct {
-	Typename  string `json:"__typename"`
-	CreatedAt string `json:"createdAt"`
-	Actor     *actor `json:"actor"`
-	Author    *actor `json:"author"`
-	Source    *struct {
+	Typename    string `json:"__typename"`
+	CreatedAt   string `json:"createdAt"`
+	Association string `json:"authorAssociation"`
+	Actor       *actor `json:"actor"`
+	Author      *actor `json:"author"`
+	Source      *struct {
 		Typename string `json:"__typename"`
 		State    string `json:"state"`
 	} `json:"source"`
@@ -87,8 +88,8 @@ const query = `query($owner: String!, $name: String!, $number: Int!) {
 }
 fragment events on Node {
   __typename
-  ... on IssueComment { createdAt author { login __typename } }
-  ... on PullRequestReview { createdAt author { login __typename } }
+  ... on IssueComment { createdAt authorAssociation author { login __typename } }
+  ... on PullRequestReview { createdAt authorAssociation author { login __typename } }
   ... on LabeledEvent { createdAt actor { login __typename } }
   ... on AssignedEvent { createdAt actor { login __typename } }
   ... on MilestonedEvent { createdAt actor { login __typename } }
@@ -132,6 +133,16 @@ func fetch(token string, e entry) (node, error) {
 // and is not a bot.
 func outside(a *actor) bool {
 	return a != nil && a.Login != owner && a.Typename != "Bot"
+}
+
+// maintainer reports whether a comment or review comes from someone with a role
+// in the repository. GitHub records it on the comment as authorAssociation.
+func maintainer(association string) bool {
+	switch association {
+	case "OWNER", "MEMBER", "COLLABORATOR":
+		return true
+	}
+	return false
 }
 
 // status derives a status from what GitHub exposes, in priority order.
@@ -180,7 +191,7 @@ func status(n node) (st, last string, comments int) {
 			}
 		}
 	}
-	var openFix, triaged, replied bool
+	var openFix, triaged, replied, community bool
 	for _, it := range n.Timeline.Nodes {
 		switch it.Typename {
 		case "CrossReferencedEvent":
@@ -188,12 +199,17 @@ func status(n node) (st, last string, comments int) {
 				openFix = true
 			}
 		case "LabeledEvent", "AssignedEvent", "MilestonedEvent":
+			// Only people with triage rights can label, assign or set a milestone.
 			if outside(it.Actor) {
 				triaged = true
 			}
 		case "IssueComment":
 			if outside(it.Author) {
-				replied = true
+				if maintainer(it.Association) {
+					replied = true
+				} else {
+					community = true
+				}
 			}
 		}
 	}
@@ -204,6 +220,8 @@ func status(n node) (st, last string, comments int) {
 		return "Triaged", last, comments
 	case replied:
 		return "Maintainer replied", last, comments
+	case community:
+		return "Community comment", last, comments
 	default:
 		return "Awaiting response", last, comments
 	}
