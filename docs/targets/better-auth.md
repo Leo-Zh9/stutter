@@ -15,15 +15,16 @@ stutter found four root causes in `@better-auth/stripe` through [kriasoft/react-
 
 ## The fix for cause 2
 
-- **Branch:** `fix/stripe-deleted-before-created` in a local clone at `~/oss/better-auth`. Commit `d349fb3`, on top of `main` at `8f192d7`.
-- **Change:** `onSubscriptionDeleted`'s "Subscription not found" branch now saves the subscription as canceled, using the same checks `onSubscriptionCreated` uses (the customer maps to a user or organization, an item matches a configured plan, and there is no checkout `subscriptionId` in the metadata). The late `created` then finds the row by `stripeSubscriptionId` and skips it, which it already did. If any check fails, the branch logs and returns as before. No Stripe API call is added.
-- **Tests:** two cases in `packages/stripe/test/webhook.test.ts` with `@see .../issues/12642`. One delivers deleted then created and expects one canceled row. The other expects no row for an unknown customer. The first test fails on `main` and passes on the branch. All 201 stripe tests, `tsc`, biome and cspell pass. A patch changeset is included.
+- **Branch:** `fix/stripe-deleted-before-created` in a local clone at `~/oss/better-auth`. Commit `38cf6e1`, on top of `main` at `bac4d2e`. +80/-7 across 3 files: 12 changed lines in `hooks.ts`, one test, one changeset.
+- **Change:** when `onSubscriptionDeleted` finds no row, it runs `onSubscriptionCreated` with its own event first, then looks the row up again and applies the normal delete. `created` already does every check (customer, plan, checkout metadata) and saves the status from the payload, which for a `deleted` event is `canceled`. The late `created` then finds the row and skips it, as it already does for existing rows. If `created` wouldn't have saved a row, nothing changes. No Stripe API call is added.
+- **Test:** one case in the existing "subscription deleted" block of `packages/stripe/test/webhook.test.ts`, with `@see .../issues/12642`. It fails on `main` (`expected 'active' to be 'canceled'`) and passes on the branch. All 200 stripe tests, `tsc --build packages/stripe`, `biome ci --error-on-warnings packages/stripe` and cspell pass.
+- **Earlier version:** `d349fb3` did the same with a separate 75-line helper and two tests (+238/-2). It is kept as the local branch `backup/fix-d349fb3`. Both versions write the same row and skip the late `created` the same way. The standalone repro below was run on `38cf6e1`. The full real-app hunt below was run on `d349fb3`.
 
 ### Before and after, with the standalone repro
 
-[targets/better-auth-repro](../../targets/better-auth-repro), unchanged. It uses better-auth and `@better-auth/core` 1.7.30 from npm, and `@better-auth/stripe` packed from each commit. Full outputs: [main-8f192d7.txt](../../targets/better-auth-repro/runs/main-8f192d7.txt), [fix-d349fb3.txt](../../targets/better-auth-repro/runs/fix-d349fb3.txt).
+[targets/better-auth-repro](../../targets/better-auth-repro), unchanged. It uses better-auth and `@better-auth/core` 1.7.30 from npm, and `@better-auth/stripe` packed from each commit. Full outputs: [main-8f192d7.txt](../../targets/better-auth-repro/runs/main-8f192d7.txt), [fix-38cf6e1.txt](../../targets/better-auth-repro/runs/fix-38cf6e1.txt).
 
-| Scenario | `main` 8f192d7, swapped order | Branch d349fb3, swapped order | Stripe's order (both) |
+| Scenario | `main` 8f192d7, swapped order | Branch 38cf6e1, swapped order | Stripe's order (both) |
 |---|---|---|---|
 | 1. Pro `updated` before its `created` | `sub_b` only (BUG) | `sub_b` only (BUG, not this fix) | `sub_a` starter, `sub_b` pro |
 | 2. `deleted` before `created` | `sub_a starter active` (BUG) | `sub_a starter canceled` (OK) | `sub_a starter canceled` |
@@ -39,11 +40,13 @@ The same hunt as [react-starter-kit.md](react-starter-kit.md) (its 16-event trac
 
 The fix doesn't make those three pairs pass. In the full trace, moving `deleted` early also puts it ahead of older `updated` events, and those now find the canceled row and overwrite it (cause 1, #12255), or hit the customer fallback (cause 4, #12642 scenario 1). Their smallest cases grow from two events to three, for example `deleted(sub_two_a)`, `updated(sub_two_a, active)`, `created(sub_two_a)`. Two pairs stop failing. In `(#5,#9)` a late `created(sub_two_a)` no longer brings back a subscription whose `deleted` came first. In `(#7,#9)`, `updated(sub_two_b)` still rewrites `sub_two_a`'s row through the fallback (cause 4), but the late `deleted(sub_two_a)` now saves the canceled row the rewrite removed, so the end state happens to match. That hides cause 4 in this one order without fixing it. Lost, concurrent and crash faults: 0 failures in both runs.
 
+A hunt of `38cf6e1` on 2026-12-16 ran every single fault and also counted 13 failing reorders. It stopped while verifying findings because the disk filled up, so its per-finding results aren't kept; the table above is from `d349fb3`.
+
 So on a real app the fix removes cause 2 and nothing else. Cause 1 needs #12267 or the redo of #13317, and cause 4 needs #12695.
 
 ## PR to open (not opened)
 
-Written to match recently merged fix PRs from outside contributors, such as #11469, #12866, #11347 and #10605: from a fork, a Conventional Commit title with the package as scope, one patch changeset, the test in the package's `test/` folder, `## Summary` then the issue link then `## Validation`, and a few hundred lines at most. This one is +238/-2 across 3 files. None of those PRs was opened as a draft; this one starts as a draft until Leo marks it ready.
+Modelled on recently merged fix PRs from outside contributors, mainly [#11469](https://github.com/better-auth/better-auth/pull/11469), [#12866](https://github.com/better-auth/better-auth/pull/12866) and [#9684](https://github.com/better-auth/better-auth/pull/9684) (stripe). better-auth has no PR template. Those PRs come from forks, use a Conventional Commit title scoped to the package, and have a `## Summary` of 2-3 bullets, a "Closes #N" line, a short `## Validation` (or `## Test plan`) naming the failing-before assertion and the commands run, and sometimes `## Breaking changes`. This one says "Fixes scenario 2 of #12642" instead of "Closes", so the issue stays open for scenario 1. The Stutter line is the only addition. It starts as a draft until Leo marks it ready.
 
 Base: `better-auth/better-auth` `main`. Head: `Leo-Zh9/better-auth` `fix/stripe-deleted-before-created`.
 
@@ -51,25 +54,24 @@ Base: `better-auth/better-auth` `main`. Head: `Leo-Zh9/better-auth` `fix/stripe-
 
 **Body:**
 
-> ## Summary
->
-> - Stripe doesn't guarantee webhook order. For a subscription created outside checkout (Dashboard or API), `customer.subscription.deleted` can be processed before `customer.subscription.created`. Today `onSubscriptionDeleted` finds no row, logs "Subscription not found" and returns 200, then the late `created` inserts the subscription as `active`. The canceled subscription stays active, and Stripe has nothing to retry.
-> - In that not-found branch, `onSubscriptionDeleted` now saves the row `created` would have saved, already `canceled`, with the cancel and end dates from the event. It uses the same checks as `onSubscriptionCreated`: the customer belongs to a user or organization, an item matches a configured plan, and there is no checkout `subscriptionId` in the metadata. If any check fails, it logs and returns as before. The late `created` then finds the row by `stripeSubscriptionId` and skips it, as it already does. No Stripe API call is added and no other path changes.
-> - Two tests and a patch changeset for `@better-auth/stripe`.
->
-> Fixes scenario 2 of #12642. Scenario 1 is a different cause, which #12695 covers.
->
-> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built.
->
-> ## Validation
->
-> - The new deleted-then-created test fails on `main` (the row ends `active`) and passes with the fix.
-> - `pnpm vitest packages/stripe --run`: 201 passed across 11 files.
-> - `tsc --build packages/stripe`, `biome ci --error-on-warnings packages/stripe` and cspell pass.
-> - The standalone repro from #12642, run against the packed package: on `main` the swapped order ends `sub_a starter active`; with this change it ends `sub_a starter canceled`, the same as Stripe's order.
-> - On a real app (kriasoft/react-starter-kit, a 16-event trace with every pair of same-customer events swapped), failing orders go from 15 to 13, and none of the 13 comes down to this cause any more. The rest are a late `updated` overwriting the canceled row (#12255) and the customer fallback (#12642 scenario 1).
->
-> ## Behaviour changes
->
-> - A `deleted` event for a dashboard subscription the app has no row for, including one from before the plugin was set up, now saves a canceled row if its customer and plan resolve. Before, nothing was saved.
-> - `onSubscriptionDeleted` fires for that row, and `onSubscriptionCreated` doesn't, because the late `created` skips.
+```markdown
+## Summary
+
+- Stripe doesn't guarantee webhook order. For a subscription made outside checkout, `customer.subscription.deleted` can be processed before `created`: `onSubscriptionDeleted` finds no row and returns 200, then the late `created` saves the subscription as `active`.
+- When `deleted` finds no row, run `onSubscriptionCreated` with the same event first (same checks; the payload status is `canceled`), then apply the normal delete. The late `created` finds the row and skips.
+- Add a regression test and a patch changeset for `@better-auth/stripe`.
+
+Fixes scenario 2 of #12642.
+
+Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built.
+
+## Validation
+
+- The regression test failed before the fix with `expected 'active' to be 'canceled'`.
+- `pnpm vitest packages/stripe --run` (200 passed) and `tsc --build packages/stripe`.
+- Biome (`biome ci --error-on-warnings`) and cspell passed.
+
+## Breaking changes
+
+None. A subscription whose `deleted` arrives first now gets both `onSubscriptionCreated` and `onSubscriptionDeleted`, as it would in order.
+```
