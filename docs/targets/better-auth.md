@@ -29,6 +29,10 @@ stutter found four root causes in `@better-auth/stripe` through [kriasoft/react-
 | 1. Pro `updated` before its `created` | `sub_b` only (BUG) | `sub_b` only (BUG, not this fix) | `sub_a` starter, `sub_b` pro |
 | 2. `deleted` before `created` | `sub_a starter active` (BUG) | `sub_a starter canceled` (OK) | `sub_a starter canceled` |
 
+![Scenario 2 before and after](../evidence/better-auth/pr-13458.jpg)
+
+The screenshot shows a page rendered from the two recorded runs above.
+
 ### Before and after, on a real app
 
 The same hunt as [react-starter-kit.md](react-starter-kit.md) (its 16-event trace, every single fault), with better-auth 1.7.30 from npm and `@better-auth/stripe` packed from each commit ([tarballs](../../targets/react-starter-kit/tarballs)). Results: [main](../../targets/react-starter-kit/hunt-ba1730-main/REPORT.md), [fix](../../targets/react-starter-kit/hunt-ba1730-fix/REPORT.md). The fix run's report names commit 3d7593b, which has the same tree as d349fb3; the commit was amended only to fix its message.
