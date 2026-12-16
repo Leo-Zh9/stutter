@@ -32,31 +32,28 @@ No issue template. The draft follows recent bug reports such as #755: a bold "Wh
 
 > **What happens**
 >
-> `processWebhookEventOnce` commits the `ProcessedWebhookEvent` row and then runs the handler as a separate statement ([processedWebhookEvent.ts#L21-L45](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts#L21-L45)). If the server process dies between the two commits (a deploy, an OOM kill, a platform restart), the row stays but `recordUserPayment` never ran. Every redelivery then hits the unique key, logs "Skipping already processed webhook event" and returns a 2xx, so the processor stops retrying. The user has paid and never gets the credits. The `catch` that removes the row only runs when the handler throws, so nothing ever clears it.
+> `processWebhookEventOnce` commits the `ProcessedWebhookEvent` row, then runs the handler as a separate statement ([processedWebhookEvent.ts#L21-L45](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts#L21-L45)). If the server dies between the two (deploy, OOM kill, restart), the row stays but `recordUserPayment` never ran. Every redelivery hits the unique key, is skipped as already processed, and gets a 2xx, so the processor stops retrying. The `catch` that removes the row only runs when the handler throws, so nothing clears it.
 >
-> On `main` this covers the credit grant for all four processors: Stripe `invoice.paid`, Polar `order.paid`, Lemon Squeezy `order_created` and Paddle. In the 0.26 template that `wasp new -t saas` generates today, every Stripe event goes through it, so a subscription change can be lost the same way.
+> On `main` this guards the credit grant for Stripe `invoice.paid`, Polar `order.paid`, Lemon Squeezy `order_created` and Paddle. In the 0.26 template from `wasp new -t saas`, every Stripe event goes through it. It's a different case from the one #732 accepts: one delivery at a time, and the first attempt never finishes.
 >
-> This is a different case from the one #732 accepts (a concurrent duplicate answered 2xx while the first attempt fails later): here there is only one delivery at a time, and the first attempt never finishes.
+> **Reproduce** (puts the row in the state a crash leaves)
 >
-> **Reproduce** (no need to kill anything: put the row in the state the crash leaves)
->
-> On an app from `wasp new -t saas` (Wasp 0.26.2), with `STRIPE_WEBHOOK_SECRET=whsec_stutter_local` and `PAYMENTS_CREDITS_10_PLAN_ID=price_credits_10` in `.env.server`, and a user whose `paymentProcessorUserId` is `cus_team1`:
+> App from `wasp new -t saas` (Wasp 0.26.2), with `STRIPE_WEBHOOK_SECRET=whsec_stutter_local` and `PAYMENTS_CREDITS_10_PLAN_ID=price_credits_10` in `.env.server`, and a user whose `paymentProcessorUserId` is `cus_team1`:
 >
 > ```bash
-> git clone --depth 1 https://github.com/Leo-Zh9/stutter
-> cd stutter/targets/open-saas/repro-claim
-> psql "$DATABASE_URL" -f stuck-claim.sql      # the row a crash leaves for evt_inv_1
-> BASE_URL=http://localhost:3001 ./repro.sh    # evt_inv_1 (invoice.paid, Credits 10) -> HTTP 204
+> git clone --depth 1 https://github.com/Leo-Zh9/stutter && cd stutter/targets/open-saas/repro-claim
+> psql "$DATABASE_URL" -f stuck-claim.sql      # ProcessedWebhookEvent row for evt_inv_1
+> BASE_URL=http://localhost:3001 ./repro.sh    # invoice.paid, Credits 10 -> HTTP 204
 > psql "$DATABASE_URL" -c "SELECT credits, \"datePaid\" FROM \"User\" WHERE \"paymentProcessorUserId\" = 'cus_team1'"
 > ```
 >
-> With the row, the delivery gets 204 and credits stay unchanged with `datePaid` null. Without it, the same delivery adds 10 credits and sets `datePaid`.
+> **Expected:** credits +10 and `datePaid` set, as when the row isn't there. **Actual:** 204, credits unchanged, `datePaid` null.
 >
-> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. It kills the server right after that first commit and lets Stripe redeliver; the credits were lost in 3 of 3 runs.
+> Found while bug hunting with [Stutter](https://github.com/Leo-Zh9/stutter), a webhook replay tool I built. Killing the server right after the first commit lost the credits in 3 of 3 runs.
 >
 > **Possible fix**
 >
-> Record the event id and grant the credits in one transaction, so a crash rolls back both and the redelivery runs again:
+> Record the event and grant the credits in one transaction, so a crash rolls back both and the redelivery runs again:
 >
 > ```ts
 > await prisma.$transaction(async (tx) => {
@@ -64,5 +61,3 @@ No issue template. The draft follows recent bug reports such as #755: a bold "Wh
 >   await tx.user.update({ /* recordUserPayment */ });
 > });
 > ```
->
-> A duplicate then fails on the unique key inside its own transaction and can be skipped as today.
