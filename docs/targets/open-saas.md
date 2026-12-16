@@ -32,7 +32,7 @@ On `main` the same helper guards the credit grant for all four processors: Strip
 
 **Upstream.** Not reported (checked 2026-12-16). #688 and #735 asked for duplicate protection, and #732 added this helper. #732's description accepts a different gap: a concurrent duplicate answered 2xx while the first attempt later fails. #737 lists the remaining webhook robustness points (permanent errors retried, slow handlers, ordering), not this one. A comment on #735 suggested claiming in the same transaction as the credit write, but that wasn't adopted and the crash case wasn't raised.
 
-## Issue draft (not filed)
+## Issue (filed 2026-12-16 as [#796](https://github.com/wasp-lang/open-saas/issues/796))
 
 No issue template. The draft follows recent bug reports such as #755: a bold "What happens", line links at a commit, and a short fix.
 

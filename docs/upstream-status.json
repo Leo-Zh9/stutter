@@ -157,6 +157,24 @@
         "crash(#14@commit1)": "c3",
         "crash(#15@commit1)": "c3"
       }
+    },
+    {
+      "id": "open-saas",
+      "title": "wasp-lang/open-saas",
+      "repo": "https://github.com/wasp-lang/open-saas",
+      "doc": "docs/targets/open-saas.md",
+      "causes": {
+        "c1": {
+          "text": "The webhook event is recorded in one commit and the credits granted in another; if the server dies between them, every retry is skipped and the credits are never granted.",
+          "upstream": "https://github.com/wasp-lang/open-saas/issues/796",
+          "status": "filed as #796"
+        }
+      },
+      "faults": {
+        "crash(#16@commit1)": "c1",
+        "crash(#17@commit1)": "c1",
+        "crash(#18@commit1)": "c1"
+      }
     }
   ]
 }
