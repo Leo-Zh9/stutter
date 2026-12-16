@@ -47,7 +47,7 @@ No issue template. The draft follows recent bug reports such as #755: a bold "Wh
 > **When it happens.** The process has to stop between those two statements while a payment event is being handled. Two ordinary ways:
 >
 > - **Deploy or restart:** the generated server has no SIGTERM handling, so in-flight requests are dropped (wasp-lang/wasp#592).
-> - **Database drop mid-request:** the second write fails, the cleanup `delete` in the `catch` fails against the same database, and the row stays.
+> - **Database drop mid-request** (from reading the code, not run): the second write fails, the cleanup `delete` in the `catch` fails against the same database, and the row stays.
 >
 > It's rare for any one payment, but silent and permanent: the user is charged, never credited, and no retry fixes it.
 >
