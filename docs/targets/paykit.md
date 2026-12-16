@@ -124,6 +124,10 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 
 The filed issues below carry these corrections.
 
+**Live repro of #222 (2026-12-16).** Run against the demo's production build at `c7572ff`, each order on a fresh database, with `scripts/recheck-repro.py paykit finding-17` and `finding-26`. Raw output: [issue-222-run.txt](../evidence/paykit/issue-222-run.txt). The page in the screenshot is rendered from that output.
+
+![paykit #222 live repro](../evidence/paykit/issue-222.jpg)
+
 **Live repro of #223 (2026-12-16).** Run against the demo's production build at `c7572ff` with `scripts/recheck-repro.py paykit repro-claim … --state repro-claim/stuck-claim.sql`. Raw output: [issue-223-run.txt](../evidence/paykit/issue-223-run.txt). The screenshot below shows a page rendered from that output; paykit's demo has no page that shows webhook state.
 
 ![paykit #223 live repro](../evidence/paykit/issue-223.jpg)

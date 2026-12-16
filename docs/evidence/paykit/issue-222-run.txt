@@ -1,0 +1,4 @@
+paykit finding-17 faulted: 4.json 200; 0.json 200 => sub_one_a: trialing, canceled=false
+paykit finding-17 clean: 0.json 200; 4.json 200 => sub_one_a: canceled, canceled=true
+paykit finding-26 faulted: 8.json 200; 6.json 200 => sub_two_a: active, sub_two_b: ended
+paykit finding-26 clean: 6.json 200; 8.json 200 => sub_two_a: active, sub_two_b: active
