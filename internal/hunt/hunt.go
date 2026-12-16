@@ -46,17 +46,20 @@ type Finding struct {
 }
 
 type Result struct {
-	Target    string              `json:"target"`
-	When      string              `json:"when"`
-	Requests  int                 `json:"trace_requests"`
-	Preflight string              `json:"preflight"`
-	Schedules int                 `json:"single_fault_schedules"`
-	ByType    map[string]*Tally   `json:"by_fault_type"`
-	NoOpPairs []string            `json:"no_op_reorder_pairs"`
-	Crash     *explore.CrashSpace `json:"crash,omitempty"`
-	Inference *oracle.Inference   `json:"id_inference,omitempty"`
-	Findings  []Finding           `json:"findings"`
-	Seconds   float64             `json:"seconds"`
+	Target    string            `json:"target"`
+	When      string            `json:"when"`
+	Requests  int               `json:"trace_requests"`
+	Preflight string            `json:"preflight"`
+	Schedules int               `json:"single_fault_schedules"`
+	ByType    map[string]*Tally `json:"by_fault_type"`
+	NoOpPairs []string          `json:"no_op_reorder_pairs"`
+	// RetriedAfterError lists schedules whose first run failed with a tool
+	// error (such as a request timeout) and were run once more.
+	RetriedAfterError []string            `json:"retried_after_error,omitempty"`
+	Crash             *explore.CrashSpace `json:"crash,omitempty"`
+	Inference         *oracle.Inference   `json:"id_inference,omitempty"`
+	Findings          []Finding           `json:"findings"`
+	Seconds           float64             `json:"seconds"`
 }
 
 type Tally struct {
@@ -135,8 +138,15 @@ func Run(ctx context.Context, cfg *config.Config, r *explore.Runner, outDir stri
 	res.Schedules = len(singles)
 	say(fmt.Sprintf("%d single-fault schedules", len(singles)))
 	nondet := make([]bool, len(singles))
+	retried := make([]bool, len(singles))
 	outs := r.Parallel(len(singles), func(i int) explore.Outcome {
 		o := r.Check(ctx, replay.Full(tr, singles[i]), r.Seed+int64(i))
+		if o.Err != "" {
+			// A request can time out when the machine is loaded. Run the
+			// schedule once more on a fresh database before giving up.
+			retried[i] = true
+			o = r.Check(ctx, replay.Full(tr, singles[i]), r.Seed+int64(i)+104729)
+		}
 		twice := singles[i].Type == replay.Crash || singles[i].Type == replay.ConcurrentAt
 		if !twice || o.Err != "" || o.Diverged || !o.Fired {
 			return o
@@ -157,6 +167,9 @@ func Run(ctx context.Context, cfg *config.Config, r *explore.Runner, outDir stri
 	for i, o := range outs {
 		if o.Err != "" {
 			return nil, fmt.Errorf("%v: %s", singles[i], o.Err)
+		}
+		if retried[i] {
+			res.RetriedAfterError = append(res.RetriedAfterError, singles[i].String())
 		}
 		ft := string(singles[i].Type)
 		tl := res.ByType[ft]
@@ -461,6 +474,9 @@ func Markdown(r *Result) string {
 		}
 	}
 	fmt.Fprintf(&b, "\nNo-op reorder pairs (dropping both events leaves the state unchanged, so their pass says nothing about ordering): %d.\n\n", len(r.NoOpPairs))
+	if len(r.RetriedAfterError) > 0 {
+		fmt.Fprintf(&b, "Run twice after a tool error in their first run, such as a request timeout: %s. Each is counted by its second run.\n\n", strings.Join(r.RetriedAfterError, ", "))
+	}
 	// Group findings by the state change they cause.
 	effects := map[string][]int{}
 	var effOrder []string
