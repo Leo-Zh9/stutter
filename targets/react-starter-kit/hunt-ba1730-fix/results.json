@@ -1,6 +1,6 @@
 {
-  "target": "kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from 3d7593b (fix/stripe-deleted-before-created)",
-  "when": "2026-12-15T23:02:27Z",
+  "target": "kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from fix/stripe-deleted-before-created at 38cf6e1",
+  "when": "2026-12-16T01:28:56Z",
   "trace_requests": 16,
   "preflight": "every recorded webhook delivery got 2xx",
   "single_fault_schedules": 71,
@@ -675,5 +675,5 @@
       "dir": "finding-13"
     }
   ],
-  "seconds": 1006.65222225
+  "seconds": 1328.329768959
 }

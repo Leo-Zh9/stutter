@@ -1,5 +1,5 @@
 {
-  "name": "kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from fix/stripe-deleted-before-created (d349fb3; same code as the 3d7593b it was packed from)",
+  "name": "kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from fix/stripe-deleted-before-created at 38cf6e1",
   "dir": "../../.targets/react-starter-kit-ba1730-fix/apps/api",
   "start": [
     "sh",

@@ -28,9 +28,9 @@ hunt: finding 10: running repro.sh 10 times
 hunt: finding 11: running repro.sh 10 times
 hunt: finding 12: running repro.sh 10 times
 hunt: finding 13: running repro.sh 10 times
-# stutter hunt: kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from 3d7593b (fix/stripe-deleted-before-created)
+# stutter hunt: kriasoft/react-starter-kit @ dbdb0d4, better-auth 1.7.30, @better-auth/stripe built from fix/stripe-deleted-before-created at 38cf6e1
 
-Generated 2026-12-15T23:02:27Z. Trace: 16 requests. Pre-flight: every recorded webhook delivery got 2xx.
+Generated 2026-12-16T01:28:56Z. Trace: 16 requests. Pre-flight: every recorded webhook delivery got 2xx.
 
 | Fault type | Schedules | Fired | Not fired | Diverged | Nondetermined | Changed the final state | No-op passes |
 |---|---|---|---|---|---|---|---|
@@ -382,4 +382,4 @@ State diff (+ only in the faulted run, - only in the in-order run):
 
 Repro: `finding-13/repro.sh`
 
-Hunt time: 1007 s.
+Hunt time: 1328 s.

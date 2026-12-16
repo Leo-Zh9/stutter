@@ -10,7 +10,7 @@ const REPO = "https://github.com/Leo-Zh9/stutter";
 const RUNS = {
   "better-auth": [
     { label: "better-auth 1.7.30", note: "@better-auth/stripe built from better-auth main at 8f192d7", trace: "targets/react-starter-kit/trace.jsonl", results: "targets/react-starter-kit/hunt-ba1730-main/results.json", hunt: "targets/react-starter-kit/hunt-ba1730-main" },
-    { label: "with my fix for cause 2", note: "@better-auth/stripe built from fix/stripe-deleted-before-created at d349fb3. 13 reorders still fail, against 15 without it. None of them comes down to cause 2 any more: the deleted-first pairs now fail only through a later event the fix doesn't touch.", trace: "targets/react-starter-kit/trace.jsonl", results: "targets/react-starter-kit/hunt-ba1730-fix/results.json", hunt: "targets/react-starter-kit/hunt-ba1730-fix" },
+    { label: "with my fix for cause 2", note: "@better-auth/stripe built from fix/stripe-deleted-before-created at 38cf6e1 (PR #13458). 13 reorders still fail, against 15 without it. None of them comes down to cause 2 any more: the deleted-first pairs now fail only through a later event the fix doesn't touch.", trace: "targets/react-starter-kit/trace.jsonl", results: "targets/react-starter-kit/hunt-ba1730-fix/results.json", hunt: "targets/react-starter-kit/hunt-ba1730-fix" },
   ],
   "saas-starter": [{ label: "main @ 6e33e58", trace: "targets/saas-starter/trace.jsonl", results: "targets/saas-starter/hunt/results.json", hunt: "targets/saas-starter/hunt" }],
   "boxyhq": [{ label: "main @ abc9b68", trace: "targets/boxyhq/trace.jsonl", results: "targets/boxyhq/hunt/results.json", hunt: "targets/boxyhq/hunt" }],
