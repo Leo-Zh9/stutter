@@ -1,0 +1,1127 @@
+{
+  "target": "wasp-lang/open-saas @ wasp-v0.26-template (5bcfcd9), Wasp 0.26.2",
+  "when": "2026-12-16T01:14:19Z",
+  "trace_requests": 19,
+  "preflight": "every recorded webhook delivery got 2xx",
+  "single_fault_schedules": 108,
+  "by_fault_type": {
+    "concurrent": {
+      "run": 19,
+      "n_fired": 19,
+      "n_not_fired": 0,
+      "failed": 0
+    },
+    "crash": {
+      "run": 38,
+      "n_fired": 38,
+      "n_not_fired": 0,
+      "failed": 14
+    },
+    "lost": {
+      "run": 19,
+      "n_fired": 19,
+      "n_not_fired": 0,
+      "failed": 0
+    },
+    "reorder": {
+      "run": 32,
+      "n_fired": 32,
+      "n_not_fired": 0,
+      "failed": 10,
+      "no_op_passes": 1
+    }
+  },
+  "no_op_reorder_pairs": [
+    "reorder(#5,#8)"
+  ],
+  "crash": {
+    "crash_points": 38,
+    "crash_nondeterministic_requests": null,
+    "background_commits": 30
+  },
+  "findings": [
+    {
+      "id": 1,
+      "minimal": {
+        "seqs": [
+          0
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 0,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#0 webhook customer.subscription.created evt_0000 customer=cus_team1 id=sub_one_a status=trialing",
+        "fault crash(#0@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #0"
+      ],
+      "diff": [
+        {
+          "table": "ProcessedWebhookEvent",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"eventType\":\"customer.subscription.created\",\"paymentProcessorEventId\":\"evt_0000\"}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#0@commit1)"
+      ],
+      "dir": "finding-1"
+    },
+    {
+      "id": 2,
+      "minimal": {
+        "seqs": [
+          4
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 4,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "fault crash(#4@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #4"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":null,\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#4@commit1)"
+      ],
+      "dir": "finding-2"
+    },
+    {
+      "id": 3,
+      "minimal": {
+        "seqs": [
+          5
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 5,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#5 webhook customer.subscription.created evt_0005 customer=cus_team2 id=sub_two_a status=active",
+        "fault crash(#5@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #5"
+      ],
+      "diff": null,
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 8,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#5@commit1)"
+      ],
+      "dir": "finding-3"
+    },
+    {
+      "id": 4,
+      "minimal": {
+        "seqs": [
+          8
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 8,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#8 webhook customer.subscription.created evt_0008 customer=cus_team2 id=sub_two_b status=active",
+        "fault crash(#8@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #8"
+      ],
+      "diff": [
+        {
+          "table": "ProcessedWebhookEvent",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"eventType\":\"customer.subscription.created\",\"paymentProcessorEventId\":\"evt_0008\"}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#8@commit1)"
+      ],
+      "dir": "finding-4"
+    },
+    {
+      "id": 5,
+      "minimal": {
+        "seqs": [
+          9
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 9,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#9 webhook customer.subscription.updated evt_0009 customer=cus_team2 id=sub_two_b status=active",
+        "fault crash(#9@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #9"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#9@commit1)"
+      ],
+      "dir": "finding-5"
+    },
+    {
+      "id": 6,
+      "minimal": {
+        "seqs": [
+          10
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 10,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#10 webhook customer.subscription.created evt_0010 customer=cus_team3 id=sub_three_a status=active",
+        "fault crash(#10@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #10"
+      ],
+      "diff": [
+        {
+          "table": "ProcessedWebhookEvent",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"eventType\":\"customer.subscription.created\",\"paymentProcessorEventId\":\"evt_0010\"}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#10@commit1)"
+      ],
+      "dir": "finding-6"
+    },
+    {
+      "id": 7,
+      "minimal": {
+        "seqs": [
+          11
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 11,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#11 webhook customer.subscription.updated evt_0011 customer=cus_team3 id=sub_three_a status=active",
+        "fault crash(#11@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #11"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team3@example.test\",\"id\":\"user_team3\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team3\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team3@example.test\",\"id\":\"user_team3\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team3\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#11@commit1)"
+      ],
+      "dir": "finding-7"
+    },
+    {
+      "id": 8,
+      "minimal": {
+        "seqs": [
+          12
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 12,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#12 webhook customer.subscription.created evt_0012 customer=cus_team4 id=sub_four_a status=trialing",
+        "fault crash(#12@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #12"
+      ],
+      "diff": [
+        {
+          "table": "ProcessedWebhookEvent",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"eventType\":\"customer.subscription.created\",\"paymentProcessorEventId\":\"evt_0012\"}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#12@commit1)"
+      ],
+      "dir": "finding-8"
+    },
+    {
+      "id": 9,
+      "minimal": {
+        "seqs": [
+          13
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 13,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#13 webhook customer.subscription.updated evt_0013 customer=cus_team4 id=sub_four_a status=unpaid",
+        "fault crash(#13@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #13"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team4@example.test\",\"id\":\"user_team4\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team4\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team4@example.test\",\"id\":\"user_team4\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team4\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#13@commit1)"
+      ],
+      "dir": "finding-9"
+    },
+    {
+      "id": 10,
+      "minimal": {
+        "seqs": [
+          14
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 14,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#14 webhook customer.subscription.created evt_0014 customer=cus_team5 id=sub_five_a status=trialing",
+        "fault crash(#14@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #14"
+      ],
+      "diff": [
+        {
+          "table": "ProcessedWebhookEvent",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"eventType\":\"customer.subscription.created\",\"paymentProcessorEventId\":\"evt_0014\"}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#14@commit1)"
+      ],
+      "dir": "finding-10"
+    },
+    {
+      "id": 11,
+      "minimal": {
+        "seqs": [
+          15
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 15,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#15 webhook customer.subscription.updated evt_0015 customer=cus_team5 id=sub_five_a status=active",
+        "fault crash(#15@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #15"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team5@example.test\",\"id\":\"user_team5\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team5\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team5@example.test\",\"id\":\"user_team5\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team5\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#15@commit1)"
+      ],
+      "dir": "finding-11"
+    },
+    {
+      "id": 12,
+      "minimal": {
+        "seqs": [
+          16
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 16,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#16 webhook invoice.paid evt_inv_1 customer=cus_team1 id=in_credits_1 status=paid",
+        "fault crash(#16@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #16"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#16@commit1)"
+      ],
+      "dir": "finding-12"
+    },
+    {
+      "id": 13,
+      "minimal": {
+        "seqs": [
+          17
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 17,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#17 webhook invoice.paid evt_inv_2 customer=cus_team3 id=in_credits_3 status=paid",
+        "fault crash(#17@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #17"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team3@example.test\",\"id\":\"user_team3\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team3\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team3@example.test\",\"id\":\"user_team3\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team3\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#17@commit1)"
+      ],
+      "dir": "finding-13"
+    },
+    {
+      "id": 14,
+      "minimal": {
+        "seqs": [
+          18
+        ],
+        "faults": [
+          {
+            "type": "crash",
+            "seq": 18,
+            "k": 1
+          }
+        ]
+      },
+      "steps": [
+        "#18 webhook invoice.paid evt_inv_3 customer=cus_team5 id=in_credits_5 status=paid",
+        "fault crash(#18@commit1)"
+      ],
+      "delivery_order": [
+        "send, kill the service after its commit 1, restart, resend #18"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team5@example.test\",\"id\":\"user_team5\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team5\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team5@example.test\",\"id\":\"user_team5\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team5\",\"subscriptionPlan\":null,\"subscriptionStatus\":null,\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 9,
+      "reproduced_by_repro_sh": -1,
+      "replays": 10,
+      "found_by_single_faults": [
+        "crash(#18@commit1)"
+      ],
+      "dir": "finding-14"
+    },
+    {
+      "id": 15,
+      "minimal": {
+        "seqs": [
+          1,
+          4
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 1,
+            "seq2": 4
+          }
+        ]
+      },
+      "steps": [
+        "#1 webhook customer.subscription.updated evt_0001 customer=cus_team1 id=sub_one_a status=active",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "fault reorder(#1,#4)"
+      ],
+      "delivery_order": [
+        "send #4",
+        "send #1"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#1,#4)"
+      ],
+      "dir": "finding-15"
+    },
+    {
+      "id": 16,
+      "minimal": {
+        "seqs": [
+          2,
+          4
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 2,
+            "seq2": 4
+          }
+        ]
+      },
+      "steps": [
+        "#2 webhook customer.subscription.updated evt_0002 customer=cus_team1 id=sub_one_a status=past_due",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "fault reorder(#2,#4)"
+      ],
+      "delivery_order": [
+        "send #4",
+        "send #2"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"past_due\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#2,#4)"
+      ],
+      "dir": "finding-16"
+    },
+    {
+      "id": 17,
+      "minimal": {
+        "seqs": [
+          3,
+          4
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 3,
+            "seq2": 4
+          }
+        ]
+      },
+      "steps": [
+        "#3 webhook customer.subscription.updated evt_0003 customer=cus_team1 id=sub_one_a status=active",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "fault reorder(#3,#4)"
+      ],
+      "delivery_order": [
+        "send #4",
+        "send #3"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#3,#4)"
+      ],
+      "dir": "finding-17"
+    },
+    {
+      "id": 18,
+      "minimal": {
+        "seqs": [
+          6,
+          9
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 6,
+            "seq2": 9
+          }
+        ]
+      },
+      "steps": [
+        "#6 webhook customer.subscription.updated evt_0006 customer=cus_team2 id=sub_two_a status=active",
+        "#9 webhook customer.subscription.updated evt_0009 customer=cus_team2 id=sub_two_b status=active",
+        "fault reorder(#6,#9)"
+      ],
+      "delivery_order": [
+        "send #9",
+        "send #6"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"cancel_at_period_end\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#6,#9)"
+      ],
+      "dir": "finding-18"
+    },
+    {
+      "id": 19,
+      "minimal": {
+        "seqs": [
+          7,
+          9
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 7,
+            "seq2": 9
+          }
+        ]
+      },
+      "steps": [
+        "#7 webhook customer.subscription.deleted evt_0007 customer=cus_team2 id=sub_two_a status=canceled",
+        "#9 webhook customer.subscription.updated evt_0009 customer=cus_team2 id=sub_two_b status=active",
+        "fault reorder(#7,#9)"
+      ],
+      "delivery_order": [
+        "send #9",
+        "send #7"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#7,#9)"
+      ],
+      "dir": "finding-19"
+    },
+    {
+      "id": 20,
+      "minimal": {
+        "seqs": [
+          0,
+          1,
+          4
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 0,
+            "seq2": 4
+          }
+        ]
+      },
+      "steps": [
+        "#0 webhook customer.subscription.created evt_0000 customer=cus_team1 id=sub_one_a status=trialing",
+        "#1 webhook customer.subscription.updated evt_0001 customer=cus_team1 id=sub_one_a status=active",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "fault reorder(#0,#4)"
+      ],
+      "delivery_order": [
+        "send #4",
+        "send #1",
+        "send #0"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#0,#4)"
+      ],
+      "dir": "finding-20"
+    },
+    {
+      "id": 21,
+      "minimal": {
+        "seqs": [
+          1,
+          4,
+          16
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 1,
+            "seq2": 16
+          }
+        ]
+      },
+      "steps": [
+        "#1 webhook customer.subscription.updated evt_0001 customer=cus_team1 id=sub_one_a status=active",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "#16 webhook invoice.paid evt_inv_1 customer=cus_team1 id=in_credits_1 status=paid",
+        "fault reorder(#1,#16)"
+      ],
+      "delivery_order": [
+        "send #16",
+        "send #4",
+        "send #1"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#1,#16)"
+      ],
+      "dir": "finding-21"
+    },
+    {
+      "id": 22,
+      "minimal": {
+        "seqs": [
+          2,
+          4,
+          16
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 2,
+            "seq2": 16
+          }
+        ]
+      },
+      "steps": [
+        "#2 webhook customer.subscription.updated evt_0002 customer=cus_team1 id=sub_one_a status=past_due",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "#16 webhook invoice.paid evt_inv_1 customer=cus_team1 id=in_credits_1 status=paid",
+        "fault reorder(#2,#16)"
+      ],
+      "delivery_order": [
+        "send #16",
+        "send #4",
+        "send #2"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"past_due\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#2,#16)"
+      ],
+      "dir": "finding-22"
+    },
+    {
+      "id": 23,
+      "minimal": {
+        "seqs": [
+          3,
+          4,
+          16
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 3,
+            "seq2": 16
+          }
+        ]
+      },
+      "steps": [
+        "#3 webhook customer.subscription.updated evt_0003 customer=cus_team1 id=sub_one_a status=active",
+        "#4 webhook customer.subscription.deleted evt_0004 customer=cus_team1 id=sub_one_a status=canceled",
+        "#16 webhook invoice.paid evt_inv_1 customer=cus_team1 id=in_credits_1 status=paid",
+        "fault reorder(#3,#16)"
+      ],
+      "delivery_order": [
+        "send #16",
+        "send #4",
+        "send #3"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":13,\"email\":\"team1@example.test\",\"id\":\"user_team1\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team1\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"deleted\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#3,#16)"
+      ],
+      "dir": "finding-23"
+    },
+    {
+      "id": 24,
+      "minimal": {
+        "seqs": [
+          5,
+          6,
+          9
+        ],
+        "faults": [
+          {
+            "type": "reorder",
+            "seq": 5,
+            "seq2": 9
+          }
+        ]
+      },
+      "steps": [
+        "#5 webhook customer.subscription.created evt_0005 customer=cus_team2 id=sub_two_a status=active",
+        "#6 webhook customer.subscription.updated evt_0006 customer=cus_team2 id=sub_two_a status=active",
+        "#9 webhook customer.subscription.updated evt_0009 customer=cus_team2 id=sub_two_b status=active",
+        "fault reorder(#5,#9)"
+      ],
+      "delivery_order": [
+        "send #9",
+        "send #6",
+        "send #5"
+      ],
+      "diff": [
+        {
+          "table": "User",
+          "sign": "+",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"hobby\",\"subscriptionStatus\":\"cancel_at_period_end\",\"username\":null}"
+        },
+        {
+          "table": "User",
+          "sign": "-",
+          "count": 1,
+          "row": "{\"credits\":3,\"email\":\"team2@example.test\",\"id\":\"user_team2\",\"isAdmin\":false,\"lemonSqueezyCustomerPortalUrl\":null,\"paymentProcessorUserId\":\"cus_team2\",\"subscriptionPlan\":\"pro\",\"subscriptionStatus\":\"active\",\"username\":null}"
+        }
+      ],
+      "one_minimal_verified": true,
+      "one_minimal_unjudged_removals": 0,
+      "reproduced_in_replays": 10,
+      "reproduced_by_repro_sh": 10,
+      "replays": 10,
+      "found_by_single_faults": [
+        "reorder(#5,#9)"
+      ],
+      "dir": "finding-24"
+    }
+  ],
+  "seconds": 696.252879791
+}

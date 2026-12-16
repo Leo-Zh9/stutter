@@ -8,6 +8,28 @@
 | Code changed | one line of config: the email provider is set to SMTP so `wasp build` accepts it ([setup.md](../../targets/open-saas/setup.md)) |
 | Config | [targets/open-saas](../../targets/open-saas) |
 
+## Hunt results (released 0.26 template, 2026-12-16)
+
+[hunt/REPORT.md](../../targets/open-saas/hunt/REPORT.md). The trace has 19 events: the 16-event Stripe lifecycle workload plus 3 credit purchases. Every single fault was run, 108 schedules in 696 s.
+
+| Fault | Run | Failed |
+|---|---|---|
+| lost | 19 | 0 |
+| concurrent | 19 | 0 |
+| reorder | 32 | 10 (1 more is a no-op pair) |
+| crash after commit | 38 | 14 |
+
+Duplicates and concurrent duplicates are handled: the `ProcessedWebhookEvent` unique key catches them. Every failure falls in one of the groups below.
+
+| What breaks | Findings | User impact | Upstream |
+|---|---|---|---|
+| Crash after the claim on `invoice.paid` | crash on #16, #17, #18 | paid credits never granted | filed as [#796](https://github.com/wasp-lang/open-saas/issues/796) |
+| Crash after the claim on a subscription event | crash on #4, #9, #11, #13, #15 | a cancellation is lost (the user keeps access) or an activation is lost | 0.26 template only, already described in #796. On `main`, subscription events aren't claimed and are synced from Stripe |
+| Crash after the claim on an event the app ignores (`customer.subscription.created`) | crash on #0, #8, #10, #12, #14 | a leftover row, nothing users see | not reported |
+| Reorder of subscription events | 10 findings, e.g. `deleted` then a late `updated(active)` | a canceled user shows `active`, or a paying user `deleted` | fixed on `main` by [#776](https://github.com/wasp-lang/open-saas/pull/776) (sync state from the processor); not yet in a released template |
+
+Finding 3 (crash on #5) failed with an empty diff, so no state change is attributed to it.
+
 ## The finding: paid credits are lost if the server dies between two commits
 
 `processWebhookEventOnce` saves the event id first and grants the credits second, as two separate statements ([processedWebhookEvent.ts#L21-L45](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts#L21-L45)). If the process dies after the first commit and before the second (a deploy, an OOM kill, a platform restart), the row stays. Every redelivery of that event then hits the unique key, is logged as "Skipping already processed webhook event", and gets a 2xx. The processor stops retrying, and the user never gets the credits they paid for. Nothing ever removes or reclaims the row: the cleanup in the `catch` only runs when the handler throws, not when the process is gone.
