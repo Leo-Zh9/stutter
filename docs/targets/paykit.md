@@ -169,7 +169,7 @@ The other 10 reorder schedules fired and left the final state unchanged. None is
 > cd stutter/targets/paykit
 > ```
 >
-> Set up the demo as in the other issue (migrate, load `fixtures.sql`), then:
+> In `apps/demo`, set `PAYKIT_DATABASE_URL`, `AUTH_DATABASE_URL` and `STRIPE_WEBHOOK_SECRET=whsec_stutter_local`, run `npx drizzle-kit migrate --config drizzle.config.ts`, load `fixtures.sql` from the folder above (customers, products and one `incomplete` subscription row each), and start the demo with `pnpm dev`. Then:
 >
 > ```bash
 > psql "$PAYKIT_DATABASE_URL" -f repro-claim/stuck-claim.sql   # a 'processing' row for evt_0001, as a crash leaves it
