@@ -1,0 +1,16 @@
+# Findings log
+
+Every target hunted or read since the blind hunts, newest first. A finding becomes an issue draft only after it is re-verified on the target's current `main`, pinned to exact lines, reproduced standalone, and checked against the target's issues and PRs. Status is as of the date on each row.
+
+| Date | Target | Commit | Finding | Status |
+|---|---|---|---|---|
+| 2026-12-16 | [wasp-lang/open-saas](https://github.com/wasp-lang/open-saas) | `a7a9966` | **Candidate, not verified.** `processWebhookEventOnce` commits the processed-event row before the credit grant, in a separate statement ([processedWebhookEvent.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts), [user.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/user.ts) `recordUserPayment`). If the process dies between the two commits, every retry of that `invoice.paid` hits the unique key and is skipped with a 204, so paid credits are never granted, and nothing ever reclaims the row. Not in #688, #735, #732 (which accepts a different gap) or #737. | Read only. Needs a running build to verify; the disk was too full to build on 2026-12-16. |
+| 2026-12-16 | [GanymedeNil/Keypost](https://github.com/GanymedeNil/Keypost) | `6729928` | Read the Stripe event path (`backend/internal/service/events.go`, `fulfillment.go`). Events are recorded with `ON CONFLICT DO NOTHING` and rerun until `processed`, so a crash is retried. Concurrent duplicates hit a unique key on the checkout session and are ignored. | Read only, nothing solid |
+| 2026-12-16 | [velobase/velobase-harness](https://github.com/velobase/velobase-harness) | `edeebbe` | Read the Stripe webhook path (`src/server/order/services/handle-webhooks.ts`). Credit grants are keyed by `order_<id>_credits`. A Stripe payment would set the payment preference to `TELEGRAM_STARS`, but only behind `ENABLE_PAYMENT_GATEWAY_PREFERENCE_AUTO_SYNC`, which is `false`. | Read only, nothing solid |
+| 2026-12-16 | mickasmt/next-saas-stripe-starter | `c6df229` | Webhooks go through `@better-auth/stripe`, already covered below. | Skipped |
+| 2026-12-15 | [@better-auth/stripe](targets/better-auth.md) via react-starter-kit | `8f192d7` | Four ordering causes; cause 2 has a fix ready (+80/-7). | See write-up |
+| 2026-12-15 | [getpaykit/paykit](targets/paykit.md) | `c7572ff` | Ordering (2 causes) and crash between claim and work. | Two issue drafts, not filed |
+| 2026-12-15 | [boxyhq/saas-starter-kit](targets/boxyhq.md) | `abc9b68` | Late `created` / `updated` recreate canceled subscriptions as active. | Issue draft, not filed |
+| 2026-12-15 | [nextjs/saas-starter](targets/saas-starter.md) | `6e33e58` | Unconditional writes: canceled teams come back, paying teams get canceled. | Issue draft, not filed; open PR #300 covers it |
+
+How targets are picked: GitHub repository search for active apps (pushed since 2026-08-01, 200+ stars) mentioning Stripe, webhooks, billing, Lemon Squeezy, Paddle or Polar, then a read of each candidate's webhook handler. Queries run 2026-12-16 UTC: `stripe webhook`, `stripe subscription prisma`, `stripe drizzle`, `billing stripe postgres`, `lemonsqueezy`, `paddle webhook`, `polar.sh subscription`, and `saas boilerplate stripe` (500+ stars).
