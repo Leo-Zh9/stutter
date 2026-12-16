@@ -27,7 +27,7 @@ the hunter as a repository name and a pinned SHA only. The hunter saw no screene
   logic. No code search was run.
 - **Generator flags.**
   - `--api basil`: `package.json` pins `stripe` at `^22.3.0` (>= 18), so basil.
-  - `--sdk /Users/leozhang/stutter/.targets/talivia/node_modules/stripe`: the copy the app
+  - `--sdk .targets/talivia/node_modules/stripe`: the copy the app
     installs, `stripe@22.3.0`.
   - `--customers`: left at the generator default `cus_team1..cus_team5`, which the fixture holds.
 - **Push before any source reading.** The config, trace and results were committed as

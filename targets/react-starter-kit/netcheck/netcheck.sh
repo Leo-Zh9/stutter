@@ -3,8 +3,9 @@
 # command plus a logging preload, then the frozen workload delivered once.
 # Polls lsof over the server's whole process tree for non-loopback sockets.
 set -u
-SP=/private/tmp/claude-501/-Users-leozhang/efb647dd-3381-4a0b-8ea6-6ab29c3e5190/scratchpad/rsk
-R=/Users/leozhang/stutter
+HERE=$(cd "$(dirname "$0")" && pwd)
+R=${STUTTER_ROOT:-$(cd "$HERE/../../.." && pwd)}
+SP=${SP:-$(mktemp -d)}
 T=$R/.targets/react-starter-kit
 PSQL="$(cat $R/.pgbin)/psql -h $R/.pgsock -p 54329 -U postgres -q"
 DB=rsk_netcheck2; PORT=18795
@@ -18,7 +19,7 @@ env NETWATCH_LOG=$OUT/netwatch.log STUTTER_DB=$URL PORT=$PORT APP_NAME=Example A
   BETTER_AUTH_SECRET=stutter_local_auth_secret_0123456789 RESEND_API_KEY=re_offline_never_used RESEND_EMAIL_FROM=onboarding@example.test \
   STRIPE_SECRET_KEY=sk_test_offline_never_used STRIPE_WEBHOOK_SECRET=whsec_stutter_local STRIPE_STARTER_PRICE_ID=price_prod_basic \
   STRIPE_PRO_PRICE_ID=price_prod_plus WRANGLER_SEND_METRICS=false \
-  sh -c 'U="postgres://postgres:postgres@${STUTTER_DB#postgres://postgres@}"; export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED="$U" CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED="$U" DATABASE_URL="$U"; exec npx --offline -y bun@1.4.2 run --preload '$SP'/netwatch-bun.cjs ./dev.ts' > $OUT/server.log 2>&1 &
+  sh -c 'U="postgres://postgres:postgres@${STUTTER_DB#postgres://postgres@}"; export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_CACHED="$U" CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_UNCACHED="$U" DATABASE_URL="$U"; exec npx --offline -y bun@1.4.2 run --preload '$HERE'/netwatch-bun.cjs ./dev.ts' > $OUT/server.log 2>&1 &
 SPID=$!
 tree() { local p; for p in "$@"; do echo $p; tree $(pgrep -P $p); done; }
 ( while kill -0 $SPID 2>/dev/null; do P=$(tree $SPID | paste -sd, -); [ -n "$P" ] && lsof -nP -i -a -p $P 2>/dev/null | awk 'NR>1' >> $OUT/lsof-all.log; ps -o pid,ppid,pgid,comm -p $P >> $OUT/ps.log 2>/dev/null; sleep 0.2; done ) &

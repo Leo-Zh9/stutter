@@ -29,7 +29,7 @@ The webhook handler is not in this repository. The app mounts the `@better-auth/
   - No code search was run. Nothing about the target was read online.
 - **Generator flags.**
   - `--api basil`: `apps/api/package.json` pins `stripe` at `^22.6.2` (18 or later).
-  - `--sdk /Users/leozhang/stutter/.targets/react-starter-kit/apps/api/node_modules/stripe`: the app's own copy, `stripe@22.6.2`.
+  - `--sdk .targets/react-starter-kit/apps/api/node_modules/stripe`: the app's own copy, `stripe@22.6.2`.
   - `--customers cus_team1,cus_team2,cus_team3,cus_team4,cus_team5`: the ids the fixture holds (the same as the generator default).
 - **Workload hash.** Checked before the recording and before each hunt. All three checks print `targets/stripe/lifecycles.mjs: OK` ([record.log](../../targets/react-starter-kit/record.log), [hunt.log](../../targets/react-starter-kit/hunt.log)).
 

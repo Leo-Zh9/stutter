@@ -3,4 +3,4 @@ targets/stripe/lifecycles.mjs: OK
 $ ./bin/stutter record -config targets/open-saas/stutter.json -- sh -c "node targets/stripe/lifecycles.mjs --sdk $PWD/.targets/open-saas/template/app/node_modules/stripe --url {proxy}/payments-webhook --secret whsec_stutter_local --api basil && node targets/open-saas/invoices.mjs --sdk $PWD/.targets/open-saas/template/app/node_modules/stripe --url {proxy}/payments-webhook --secret whsec_stutter_local"
 delivered 16 events (2025-04-30.basil)
 delivered 3 invoice.paid events
-recorded 19 requests to /Users/leozhang/stutter/targets/open-saas/trace.jsonl
+recorded 19 requests to targets/open-saas/trace.jsonl

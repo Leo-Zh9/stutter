@@ -8,6 +8,6 @@ targets/stripe/lifecycles.mjs: OK
 # No Stripe or other outside service was contacted.
 
 $ ./bin/stutter record -config targets/paykit/stutter.json -- node targets/stripe/lifecycles.mjs \
-    --sdk /Users/leozhang/stutter/.targets/paykit/packages/paykit/node_modules/stripe --url {proxy}/paykit/webhook --secret whsec_stutter_local --api basil
+    --sdk .targets/paykit/packages/paykit/node_modules/stripe --url {proxy}/paykit/webhook --secret whsec_stutter_local --api basil
 delivered 16 events (2025-04-30.basil)
-recorded 16 requests to /Users/leozhang/stutter/targets/paykit/trace.jsonl
+recorded 16 requests to targets/paykit/trace.jsonl

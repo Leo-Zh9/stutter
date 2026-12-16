@@ -15,12 +15,12 @@
 - **Pinned SHA.** `c7572ff7e0116428a43a2f98ad25dc2c26c8927e`. No other commit was checked out.
 - **Push before any source reading.** Config, fixtures, trace and hunt results were pushed as `937067a` ("paykit blind hunt: config, fixtures, trace and results"). The handler and the code it calls were read only after that push.
 - **What was read before the push.**
-  - Docs: `README.md`, `AGENTS.md` and `CLAUDE.md` (which only includes `AGENTS.md`), `.env.example`, and `apps/web/content/docs/` pages `webhook-events.mdx`, `installation.mdx`, `quickstart.mdx`, `database.mdx`.
+  - Docs: `README.md`, `AGENTS.md`, and a second agent-notes file that only includes `AGENTS.md`, `.env.example`, and `apps/web/content/docs/` pages `webhook-events.mdx`, `installation.mdx`, `quickstart.mdx`, `database.mdx`.
   - Schema: the four migration files `packages/paykit/src/database/migrations/0000` to `0003`. `schema.ts` was not opened.
   - Build config: `package.json` of `packages/paykit` and `apps/demo`, the root `packageManager` field, `pnpm-workspace.yaml`, `apps/demo/drizzle.config.ts`, `apps/demo/next.config.js`, and `scripts/load-root-env.js` (see deviations).
   - A file-name listing of the repo and of `e2e/`, and the version field of the installed `stripe` package.
   - Runtime output only: HTTP statuses, and the rows the app wrote to scratch databases during smoke runs, including `paykit_webhook_event.status`, `error` and `payload`.
-- **Generator flags.** `--api basil` (`stripe` is pinned `^19.1.0` in `packages/paykit/package.json`). `--sdk /Users/leozhang/stutter/.targets/paykit/packages/paykit/node_modules/stripe` (the library's own copy, 19.3.1). `--customers` left at its default, `cus_team1` to `cus_team5`, which the fixtures hold.
+- **Generator flags.** `--api basil` (`stripe` is pinned `^19.1.0` in `packages/paykit/package.json`). `--sdk .targets/paykit/packages/paykit/node_modules/stripe` (the library's own copy, 19.3.1). `--customers` left at its default, `cus_team1` to `cus_team5`, which the fixtures hold.
 - **Workload hash.** `targets/stripe/lifecycles.mjs: OK` before recording ([record.log](../../targets/paykit/record.log)) and before the hunt ([workload-check.txt](../../targets/paykit/hunt/workload-check.txt)).
 
 ## Setup
