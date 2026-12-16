@@ -20,6 +20,16 @@ On `main` the same helper guards the credit grant for all four processors: Strip
 - The standalone repro ([targets/open-saas/repro-claim](../../targets/open-saas/repro-claim)) puts in the row a crash leaves, then delivers the event once. Run on 2026-12-16: with the row, HTTP 204, credits stay 3, `datePaid` stays null. Without it (control), credits 13 and `datePaid` set.
 - `main` was read, not run. `processedWebhookEvent.ts` is byte-identical to the 0.26 template's (same blob, `8fb4f50`), and `main`'s Stripe handler calls it around `recordUserPayment` ([stripe/webhook.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/stripe/webhook.ts), [user.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/user.ts)).
 
+**Reachability (checked 2026-12-16).**
+
+- **Request path:** `POST /payments-webhook` (Wasp `api`, `express.raw` middleware) → Stripe signature check (`constructEvent`) → `handleStripeEvent`. No auth or rate limit applies to the route, and Stripe is the default processor (`src/payment/paymentProcessor.ts`). The Credits 10 plan ships in the template.
+- **Precondition:** a signed, genuine Stripe delivery, then the process stopping, or the database dropping, between the claim and the grant.
+- **Shutdown:** the generated `server.ts` registers no SIGTERM handler ([Wasp's template](https://github.com/wasp-lang/wasp/blob/c99579aa63/waspc/data/Generator/templates/server/src/server.ts)), and Wasp's request for a teardown hook is still open ([wasp-lang/wasp#592](https://github.com/wasp-lang/wasp/issues/592)). So a deploy on Fly, Railway or Render, which signal SIGTERM, ends in-flight requests at once.
+- **Database drop:** by reading the `catch` ([processedWebhookEvent.ts#L38-L44](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts#L38-L44)), not run: if the database is unreachable when the grant runs, the `delete` there fails too, and the row stays.
+- **Duplicates:** #391 (2025) added transactions to the payment operations, not to webhooks.
+- **User reports:** none found. The repo has no Discussions, and issue searches for missing credits turned up nothing.
+- **Window:** one database round trip on `main`'s Stripe and Polar paths. So per payment it's rare, but when it happens the loss is permanent and silent.
+
 **Upstream.** Not reported (checked 2026-12-16). #688 and #735 asked for duplicate protection, and #732 added this helper. #732's description accepts a different gap: a concurrent duplicate answered 2xx while the first attempt later fails. #737 lists the remaining webhook robustness points (permanent errors retried, slow handlers, ordering), not this one. A comment on #735 suggested claiming in the same transaction as the credit write, but that wasn't adopted and the crash case wasn't raised.
 
 ## Issue draft (not filed)
@@ -33,6 +43,13 @@ No issue template. The draft follows recent bug reports such as #755: a bold "Wh
 > **What happens**
 >
 > `processWebhookEventOnce` commits the `ProcessedWebhookEvent` row, then runs the handler as a separate statement ([processedWebhookEvent.ts#L21-L45](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/processedWebhookEvent.ts#L21-L45)). If the server dies between the two (deploy, OOM kill, restart), the row stays but `recordUserPayment` never ran. Every redelivery hits the unique key, is skipped as already processed, and gets a 2xx, so the processor stops retrying. The `catch` that removes the row only runs when the handler throws, so nothing clears it.
+>
+> **When it happens.** The process has to stop between those two statements while a payment event is being handled. Two ordinary ways:
+>
+> - **Deploy or restart:** the generated server has no SIGTERM handling, so in-flight requests are dropped (wasp-lang/wasp#592).
+> - **Database drop mid-request:** the second write fails, the cleanup `delete` in the `catch` fails against the same database, and the row stays.
+>
+> It's rare for any one payment, but silent and permanent: the user is charged, never credited, and no retry fixes it.
 >
 > On `main` this guards the credit grant for Stripe `invoice.paid`, Polar `order.paid`, Lemon Squeezy `order_created` and Paddle. In the 0.26 template from `wasp new -t saas`, every Stripe event goes through it. It's a different case from the one #732 accepts: one delivery at a time, and the first attempt never finishes.
 >
