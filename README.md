@@ -10,16 +10,20 @@ The rule it checks: **a request that was retried, redelivered or reordered must 
 
 ### Found in the wild
 
-Every defect I've reported upstream from a stutter finding, one row per report. Status as of 2026-12-16. Each project's write-up has the full analysis, and [docs/findings-log.md](docs/findings-log.md) lists every target I've hunted or read, including the ones where nothing turned up.
+Every defect I've reported upstream from a stutter finding, one row per report. Each project's write-up has the full analysis, and [docs/findings-log.md](docs/findings-log.md) lists every target I've hunted or read, including the ones where nothing turned up.
 
-| Project | What breaks | Report | Filed | Status | Found by |
+<!-- bugs:start -->
+| Project | Bug | Link | Filed | Status | Last activity |
 |---|---|---|---|---|---|
-| [@better-auth/stripe](docs/targets/better-auth.md) | An early subscription event rewrites the customer's other subscription, and a `deleted` that arrives before `created` leaves a canceled subscription active | [better-auth#12642](https://github.com/better-auth/better-auth/issues/12642) | 2026-11-15 | Open. A fix for the first scenario was merged and then reverted (#13317, #13350) | reorder |
-| [@better-auth/stripe](docs/targets/better-auth.md) | Fix for the second scenario of #12642: a subscription created outside checkout stays canceled when `deleted` arrives first | [better-auth#13458](https://github.com/better-auth/better-auth/pull/13458) (PR) | 2026-12-16 | Draft PR, CI waiting for maintainer approval | reorder |
-| [getpaykit/paykit](docs/targets/paykit.md) | A delayed or retried subscription event overwrites newer state, and a stale event about an old subscription ends the current one | [paykit#222](https://github.com/getpaykit/paykit/issues/222) | 2026-12-16 | Open, in the maintainer's tracker | reorder |
-| [getpaykit/paykit](docs/targets/paykit.md) | If the app dies after claiming a webhook, an automatic retry within 5 minutes is answered 200 as a duplicate and the event is never applied | [paykit#223](https://github.com/getpaykit/paykit/issues/223) | 2026-12-16 | Open, in the maintainer's tracker | crash after commit |
-| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order Stripe webhooks bring back deleted subscriptions, and the billing page shows the plan as current | [boxyhq#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590) | 2026-12-16 | Open | reorder |
-| [wasp-lang/open-saas](docs/targets/open-saas.md) | Paid credits are never granted if the server dies (a deploy, for example) between recording the webhook event and granting the credits | [open-saas#796](https://github.com/wasp-lang/open-saas/issues/796) | 2026-12-16 | Open | crash after commit |
+| [@better-auth/stripe](docs/targets/better-auth.md) | An early subscription event rewrites the customer's other subscription, and a deleted that arrives before created leaves a canceled subscription active | [#12642](https://github.com/better-auth/better-auth/issues/12642) | 2026-11-15 | Fix in progress | 2026-12-11 (2 comments) |
+| [@better-auth/stripe](docs/targets/better-auth.md) | Fix: a subscription created outside checkout stays canceled when deleted arrives before created | [PR #13458](https://github.com/better-auth/better-auth/pull/13458) | 2026-12-16 | Draft | none yet |
+| [getpaykit/paykit](docs/targets/paykit.md) | A delayed or retried subscription event overwrites newer state, and a stale event about an old subscription ends the current one | [#222](https://github.com/getpaykit/paykit/issues/222) | 2026-12-16 | Awaiting response | none yet |
+| [getpaykit/paykit](docs/targets/paykit.md) | If the app dies after claiming a webhook, an automatic retry within 5 minutes is answered 200 as a duplicate and the event is never applied | [#223](https://github.com/getpaykit/paykit/issues/223) | 2026-12-16 | Awaiting response | none yet |
+| [boxyhq/saas-starter-kit](docs/targets/boxyhq.md) | Out-of-order Stripe webhooks bring back deleted subscriptions, and the billing page shows the plan as current | [#2590](https://github.com/boxyhq/saas-starter-kit/issues/2590) | 2026-12-16 | Awaiting response | none yet |
+| [wasp-lang/open-saas](docs/targets/open-saas.md) | Paid credits are never granted if the server dies (a deploy, for example) between recording the webhook event and granting the credits | [#796](https://github.com/wasp-lang/open-saas/issues/796) | 2026-12-16 | Awaiting response | none yet |
+<!-- bugs:end -->
+
+Status is read from GitHub every day by [scripts/bugstable](scripts/bugstable) from [findings/bugs.json](findings/bugs.json). GitHub doesn't show whether a maintainer has read an issue, so "Awaiting response" only means no one but me has commented, labelled or linked a PR yet.
 
 Found but not reported by me:
 - **better-auth:** two more of its four causes were already reported by others ([#12255](https://github.com/better-auth/better-auth/issues/12255), [#10534](https://github.com/better-auth/better-auth/issues/10534)).

@@ -1,0 +1,35 @@
+name: bugs table
+on:
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Read each report's status from GitHub
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: go run ./scripts/bugstable
+      - name: Commit the table if it changed
+        env:
+          GIT_AUTHOR_NAME: Leo Zhang
+          GIT_AUTHOR_EMAIL: 175641943+Leo-Zh9@users.noreply.github.com
+          GIT_COMMITTER_NAME: Leo Zhang
+          GIT_COMMITTER_EMAIL: 175641943+Leo-Zh9@users.noreply.github.com
+        run: |
+          if git diff --quiet README.md; then
+            echo "table unchanged"
+            exit 0
+          fi
+          git add README.md
+          git commit -m "update bugs table"
+          git push
