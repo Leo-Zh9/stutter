@@ -1,0 +1,2 @@
+open-saas repro-claim control: evt_inv_1 -> HTTP 204 => cus_team1 credits 13, datePaid 2026-10-02 / ProcessedWebhookEvent rows: 1
+open-saas repro-claim state: evt_inv_1 -> HTTP 204 => cus_team1 credits 3, datePaid null / ProcessedWebhookEvent rows: 1

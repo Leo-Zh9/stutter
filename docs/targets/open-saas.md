@@ -42,6 +42,10 @@ On `main` the same helper guards the credit grant for all four processors: Strip
 - The standalone repro ([targets/open-saas/repro-claim](../../targets/open-saas/repro-claim)) puts in the row a crash leaves, then delivers the event once. Run on 2026-12-16: with the row, HTTP 204, credits stay 3, `datePaid` stays null. Without it (control), credits 13 and `datePaid` set.
 - `main` was read, not run. `processedWebhookEvent.ts` is byte-identical to the 0.26 template's (same blob, `8fb4f50`), and `main`'s Stripe handler calls it around `recordUserPayment` ([stripe/webhook.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/stripe/webhook.ts), [user.ts](https://github.com/wasp-lang/open-saas/blob/a7a9966b84/template/app/src/payment/user.ts)).
 
+**Live repro (2026-12-16).** Against a production build of the 0.26 template, with `scripts/recheck-repro.py open-saas repro-claim … --state repro-claim/stuck-claim.sql`. Raw output: [issue-796-run.txt](../evidence/open-saas/issue-796-run.txt). The page in the screenshot is rendered from that output. Seeing the credits in the app's own UI needs a signed-in test account, which I haven't created.
+
+![open-saas #796 live repro](../evidence/open-saas/issue-796.jpg)
+
 **Reachability (checked 2026-12-16).**
 
 - **Request path:** `POST /payments-webhook` (Wasp `api`, `express.raw` middleware) → Stripe signature check (`constructEvent`) → `handleStripeEvent`. No auth or rate limit applies to the route, and Stripe is the default processor (`src/payment/paymentProcessor.ts`). The Credits 10 plan ships in the template.
